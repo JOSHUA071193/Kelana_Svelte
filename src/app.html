@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="text-scale" content="scale" />
+		<!-- PWA: install as an app (manifest + src/service-worker.ts). -->
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+		<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-title" content="KELANA ERP" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+		<script>
+			// Chrome/Edge announce "installable" once, often before the app bundle has loaded. Keep
+			// the event for the top bar's install button (src/lib/pwa-install.svelte.ts) instead of
+			// letting it go by; preventDefault stops the browser's own mini-infobar on Android.
+			window.addEventListener('beforeinstallprompt', function (e) {
+				e.preventDefault();
+				window.__kelanaInstallPrompt = e;
+			});
+		</script>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+		<script>
+			// Paints the theme before the first frame. Keys and default values mirror
+			// src/lib/theme.svelte.ts (STORAGE_KEYS) — this runs before the bundle loads, so it
+			// cannot import them.
+			//
+			// When the user is signed in, hooks.server.ts has already written the account's theme
+			// onto <html> and marked it with data-ssr-theme; that is the shared truth, so this
+			// leaves it alone and only fills in for signed-out pages or a browser the server
+			// knows nothing about. Light/dark is always decided here either way: 'system' reads
+			// the OS setting, which the server cannot see.
+			(function () {
+				try {
+					var root = document.documentElement;
+					var fromServer = root.hasAttribute('data-ssr-theme');
+
+					var mode =
+						root.getAttribute('data-mode') || localStorage.getItem('kelana-theme-mode') || 'system';
+					if (
+						mode === 'dark' ||
+						(mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+					) {
+						root.classList.add('dark');
+					}
+
+					if (fromServer) return;
+
+					[
+						['data-theme', 'kelana-theme-color', 'default'],
+						['data-palette', 'kelana-theme-palette', 'neutral'],
+						['data-sidebar', 'kelana-theme-sidebar', 'default']
+					].forEach(function (entry) {
+						var value = localStorage.getItem(entry[1]);
+						if (value && value !== entry[2]) root.setAttribute(entry[0], value);
+					});
+
+					var radius = { sharp: '0rem', normal: '0.5rem', round: '0.875rem' }[
+						localStorage.getItem('kelana-theme-radius')
+					];
+					if (radius) root.style.setProperty('--radius', radius);
+
+					var scale = { compact: '15px', normal: '16px', large: '17.5px' }[
+						localStorage.getItem('kelana-theme-scale')
+					];
+					if (scale) root.style.fontSize = scale;
+
+					// The font too, so a signed-out page (login after logout) doesn't paint in the
+					// default face and then reflow into the chosen one once the bundle runs.
+					// theme.svelte.ts stores the resolved family and stylesheet URL for exactly this.
+					var family = localStorage.getItem('kelana-theme-font-family');
+					if (family) root.style.setProperty('--font-sans', family);
+					var href = localStorage.getItem('kelana-theme-font-href');
+					if (href && href.indexOf('https://fonts.googleapis.com/') === 0) {
+						var link = document.createElement('link');
+						link.id = 'kelana-google-font';
+						link.rel = 'stylesheet';
+						link.href = href;
+						document.head.appendChild(link);
+					}
+				} catch (e) {}
+			})();
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

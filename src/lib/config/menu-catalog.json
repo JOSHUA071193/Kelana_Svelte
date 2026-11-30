@@ -1,0 +1,131 @@
+{
+	"$comment": "Katalog menu KELANA, diturunkan dari Web.Sitemap aplikasi Code On Time (D:\\PowerGen\\DEV_2024_05_17\\KELANA\\app). Dipakai oleh scripts/db-seed-menu.mjs (isi App_Modul/App_SubModul) dan oleh halaman placeholder (app)/[...rest]. level: 0 = tanpa grup, 1 = Master, 2 = Transaksi, 3 = Report. cot = halaman lama yang digantikan.",
+	"modules": [
+		{
+			"nama": "Sales", "icon": "shopping-cart", "urutan": 10,
+			"sub": [
+				{ "nama": "Barang", "path": "/sales/master/barang", "level": 1, "urutan": 10, "cot": "Sales122.aspx" },
+				{ "nama": "Group Barang & Divisi", "path": "/sales/master/group-barang", "level": 1, "urutan": 20, "cot": "Inventory112.aspx" },
+				{ "nama": "Supervisor", "path": "/sales/master/supervisor", "level": 1, "urutan": 30, "cot": "Sales115.aspx" },
+				{ "nama": "Salesman, Kolektor & Sopir", "path": "/sales/master/salesman", "level": 1, "urutan": 40, "cot": "Sales111.aspx" },
+				{ "nama": "Link Salesman dari User", "path": "/sales/master/link-salesman", "level": 1, "urutan": 50, "cot": "Sales120.aspx" },
+				{ "nama": "Area Penjualan & Pengiriman", "path": "/sales/master/area", "level": 1, "urutan": 60, "cot": "Sales112.aspx" },
+				{ "nama": "Tipe Harga Jual", "path": "/sales/master/tipe-harga", "level": 1, "urutan": 70, "cot": "Sales113.aspx" },
+				{ "nama": "Segment, Tipe & Group", "path": "/sales/master/segment", "level": 1, "urutan": 80, "cot": "Sales114.aspx" },
+				{ "nama": "Customer", "path": "/sales/master/customer", "level": 1, "urutan": 90, "cot": "Sales116.aspx" },
+				{ "nama": "Kredit Limit - Prinsipal", "path": "/sales/master/kredit-limit", "level": 1, "urutan": 100, "cot": "Sales117.aspx" },
+				{ "nama": "MasterList Customer - Salesman", "path": "/sales/master/masterlist-customer", "level": 1, "urutan": 110, "cot": "Sales118.aspx" },
+				{ "nama": "Rencana Kunjungan Salesman", "path": "/sales/master/rencana-kunjungan", "level": 1, "urutan": 120, "cot": "Sales119.aspx" },
+				{ "nama": "PO Pink / Permintaan Impor Barang", "path": "/sales/po-pink", "level": 2, "urutan": 200, "cot": "Sales221.aspx" },
+				{ "nama": "Sales Order", "path": "/sales/so", "level": 2, "urutan": 210, "cot": "Sales210.aspx" },
+				{ "nama": "Generate Sales Order", "path": "/sales/generate-so", "level": 2, "urutan": 220, "cot": "Sales211.aspx" },
+				{ "nama": "Monitoring Proses Sales Order", "path": "/sales/monitoring-so", "level": 2, "urutan": 230, "cot": "Sales219.aspx" },
+				{ "nama": "Faktur Penjualan", "path": "/sales/faktur", "level": 2, "urutan": 240, "cot": "Sales213.aspx" },
+				{ "nama": "Kwitansi Penjualan", "path": "/sales/kwitansi", "level": 2, "urutan": 250, "cot": "Sales220.aspx" },
+				{ "nama": "Retur Penjualan", "path": "/sales/retur", "level": 2, "urutan": 260, "cot": "Sales214.aspx" },
+				{ "nama": "Generate Uang Muka Penjualan", "path": "/sales/uang-muka", "level": 2, "urutan": 270, "cot": "Sales216.aspx" },
+				{ "nama": "Aktivitas Harian", "path": "/sales/aktivitas-harian", "level": 2, "urutan": 280, "cot": "Sales217.aspx" },
+				{ "nama": "Aktivitas Harian Salesman", "path": "/sales/aktivitas-salesman", "level": 2, "urutan": 290, "cot": "Sales218.aspx" },
+				{ "nama": "Daftar Sales Order", "path": "/sales/report/daftar-so", "level": 3, "urutan": 300, "cot": "ReportSales1.aspx" },
+				{ "nama": "Stok Akhir Barang", "path": "/sales/report/stok-akhir", "level": 3, "urutan": 310, "cot": "ReportSales2.aspx" }
+			]
+		},
+		{
+			"nama": "Purchase", "icon": "truck", "urutan": 20,
+			"sub": [
+				{ "nama": "Supplier", "path": "/purchase/master/supplier", "level": 1, "urutan": 10, "cot": "Purchase111.aspx" },
+				{ "nama": "Barang", "path": "/purchase/master/barang", "level": 1, "urutan": 20, "cot": "Purchase112.aspx" },
+				{ "nama": "Generate Purchase Order", "path": "/purchase/generate-po", "level": 2, "urutan": 100, "cot": "Purchase21.aspx" },
+				{ "nama": "Generate Uang Muka Pembelian", "path": "/purchase/uang-muka", "level": 2, "urutan": 110, "cot": "Purchase24.aspx" },
+				{ "nama": "Penerimaan Pembelian Barang", "path": "/purchase/penerimaan", "level": 2, "urutan": 120, "cot": "Purchase22.aspx" },
+				{ "nama": "Akuisisi Faktur Pembelian", "path": "/purchase/akuisisi-faktur", "level": 2, "urutan": 130, "cot": "Purchase25.aspx" },
+				{ "nama": "Closing Purchase Order", "path": "/purchase/closing-po", "level": 2, "urutan": 140, "cot": "Purchase26.aspx" },
+				{ "nama": "Pengeluaran Retur Pembelian", "path": "/purchase/retur", "level": 2, "urutan": 150, "cot": "Purchase23.aspx" },
+				{ "nama": "Daftar Purchase Order", "path": "/purchase/report/daftar-po", "level": 3, "urutan": 200, "cot": "ReportPUR1.aspx" },
+				{ "nama": "Stok Akhir Barang", "path": "/purchase/report/stok-akhir", "level": 3, "urutan": 210, "cot": "ReportPUR2.aspx" }
+			]
+		},
+		{
+			"nama": "Inventory", "icon": "warehouse", "urutan": 30,
+			"sub": [
+				{ "nama": "Gudang", "path": "/inventory/master/gudang", "level": 1, "urutan": 10, "cot": "Inventory111.aspx" },
+				{ "nama": "Prinsipal", "path": "/inventory/master/prinsipal", "level": 1, "urutan": 20, "cot": "Inventory113.aspx" },
+				{ "nama": "Barang", "path": "/inventory/master/barang", "level": 1, "urutan": 30, "cot": "Inventory114.aspx" },
+				{ "nama": "Ekspedisi", "path": "/inventory/master/ekspedisi", "level": 1, "urutan": 40, "cot": "Sales121.aspx" },
+				{ "nama": "Surat Jalan", "path": "/inventory/surat-jalan", "level": 2, "urutan": 100, "cot": "Inventory25.aspx" },
+				{ "nama": "Akuisisi Surat Jalan", "path": "/inventory/akuisisi-sj", "level": 2, "urutan": 110, "cot": "Inventory26.aspx" },
+				{ "nama": "Mutasi Pengeluaran", "path": "/inventory/mutasi-pengeluaran", "level": 2, "urutan": 120, "cot": "Inventory21.aspx" },
+				{ "nama": "Tukar Guling Keluar", "path": "/inventory/tukar-guling-keluar", "level": 2, "urutan": 130, "cot": "Inventory28.aspx" },
+				{ "nama": "Tukar Guling Masuk", "path": "/inventory/tukar-guling-masuk", "level": 2, "urutan": 140, "cot": "Inventory29.aspx" },
+				{ "nama": "Koreksi Stok (-)", "path": "/inventory/koreksi-minus", "level": 2, "urutan": 150, "cot": "Inventory22.aspx" },
+				{ "nama": "Koreksi Stok (+)", "path": "/inventory/koreksi-plus", "level": 2, "urutan": 160, "cot": "Inventory23.aspx" },
+				{ "nama": "Closing Stok Barang", "path": "/inventory/closing-stok", "level": 2, "urutan": 170, "cot": "Inventory27.aspx" },
+				{ "nama": "Generate Form Stok Opname", "path": "/inventory/stok-opname/generate", "level": 2, "urutan": 180, "cot": "Inventory241.aspx" },
+				{ "nama": "Entry Fisik Stok Opname", "path": "/inventory/stok-opname/entry", "level": 2, "urutan": 190, "cot": "Inventory242.aspx" },
+				{ "nama": "Proses Stok Opname & Adjustment", "path": "/inventory/stok-opname/proses", "level": 2, "urutan": 200, "cot": "Inventory243.aspx" },
+				{ "nama": "Laporan Barang Masuk", "path": "/inventory/report/barang-masuk", "level": 3, "urutan": 300, "cot": "ReportINV1.aspx" },
+				{ "nama": "Stok Akhir Barang", "path": "/inventory/report/stok-akhir", "level": 3, "urutan": 310, "cot": "ReportINV2.aspx" },
+				{ "nama": "Kartu Stok Barang", "path": "/inventory/report/kartu-stok", "level": 3, "urutan": 320, "cot": "ReportINV3.aspx" },
+				{ "nama": "Mutasi Barang", "path": "/inventory/report/mutasi-barang", "level": 3, "urutan": 330, "cot": "ReportINV4.aspx" }
+			]
+		},
+		{
+			"nama": "Piutang (AR)", "icon": "hand-coins", "urutan": 40,
+			"sub": [
+				{ "nama": "Daftar Customer", "path": "/ar/master/customer", "level": 1, "urutan": 10, "cot": "Master1.aspx" },
+				{ "nama": "Saldo Awal AR", "path": "/ar/saldo-awal", "level": 1, "urutan": 20, "cot": "SaldoAwal_AR.aspx" },
+				{ "nama": "Penjualan", "path": "/ar/penjualan", "level": 2, "urutan": 100, "cot": "AR01.aspx" },
+				{ "nama": "Retur Penjualan", "path": "/ar/retur", "level": 2, "urutan": 110, "cot": "AR02.aspx" },
+				{ "nama": "Nota Debet", "path": "/ar/nota-debet", "level": 2, "urutan": 120, "cot": "AR03.aspx" },
+				{ "nama": "Nota Kredit", "path": "/ar/nota-kredit", "level": 2, "urutan": 130, "cot": "AR04.aspx" },
+				{ "nama": "Pembayaran Piutang & Uang Muka", "path": "/ar/pembayaran", "level": 2, "urutan": 140, "cot": "AR05.aspx" },
+				{ "nama": "Listing Transaksi AR", "path": "/ar/report/listing", "level": 3, "urutan": 200, "cot": "ReportAR1.aspx" },
+				{ "nama": "Kartu AR", "path": "/ar/report/kartu", "level": 3, "urutan": 210, "cot": "ReportAR3.aspx" },
+				{ "nama": "Mutasi AR", "path": "/ar/report/mutasi", "level": 3, "urutan": 220, "cot": "ReportAR2.aspx" },
+				{ "nama": "Detail Mutasi AR", "path": "/ar/report/detail-mutasi", "level": 3, "urutan": 230, "cot": "ReportAR4.aspx" },
+				{ "nama": "Aging AR", "path": "/ar/report/aging", "level": 3, "urutan": 240, "cot": "ReportAR5.aspx" }
+			]
+		},
+		{
+			"nama": "Hutang (AP)", "icon": "receipt", "urutan": 50,
+			"sub": [
+				{ "nama": "Daftar Supplier", "path": "/ap/master/supplier", "level": 1, "urutan": 10, "cot": "Master2.aspx" },
+				{ "nama": "Saldo Awal AP", "path": "/ap/saldo-awal", "level": 1, "urutan": 20, "cot": "SaldoAwal_AP.aspx" },
+				{ "nama": "Pembelian", "path": "/ap/pembelian", "level": 2, "urutan": 100, "cot": "AP01.aspx" },
+				{ "nama": "Retur Pembelian", "path": "/ap/retur", "level": 2, "urutan": 110, "cot": "AP02.aspx" },
+				{ "nama": "Nota Debet", "path": "/ap/nota-debet", "level": 2, "urutan": 120, "cot": "AP03.aspx" },
+				{ "nama": "Nota Kredit", "path": "/ap/nota-kredit", "level": 2, "urutan": 130, "cot": "AP04.aspx" },
+				{ "nama": "Pembayaran Hutang & Uang Muka", "path": "/ap/pembayaran", "level": 2, "urutan": 140, "cot": "AP05.aspx" },
+				{ "nama": "Listing Transaksi AP", "path": "/ap/report/listing", "level": 3, "urutan": 200, "cot": "ReportAP1.aspx" },
+				{ "nama": "Kartu AP", "path": "/ap/report/kartu", "level": 3, "urutan": 210, "cot": "ReportAP2.aspx" },
+				{ "nama": "Mutasi AP", "path": "/ap/report/mutasi", "level": 3, "urutan": 220, "cot": "ReportAP3.aspx" },
+				{ "nama": "Detail Mutasi AP", "path": "/ap/report/detail-mutasi", "level": 3, "urutan": 230, "cot": "ReportAP4.aspx" },
+				{ "nama": "Aging AP", "path": "/ap/report/aging", "level": 3, "urutan": 240, "cot": "ReportAP5.aspx" }
+			]
+		},
+		{
+			"nama": "General Ledger", "icon": "landmark", "urutan": 60,
+			"sub": [
+				{ "nama": "Daftar Perkiraan", "path": "/gl/master/perkiraan", "level": 1, "urutan": 10, "cot": "Master3.aspx" },
+				{ "nama": "Daftar Cost Center", "path": "/gl/master/cost-center", "level": 1, "urutan": 20, "cot": "Master4.aspx" },
+				{ "nama": "Daftar Cash Flow", "path": "/gl/master/cash-flow", "level": 1, "urutan": 30, "cot": "Master5.aspx" },
+				{ "nama": "Daftar Mata Uang", "path": "/gl/master/mata-uang", "level": 1, "urutan": 40, "cot": "Master6.aspx" },
+				{ "nama": "Saldo Awal GL", "path": "/gl/saldo-awal", "level": 1, "urutan": 50, "cot": "SaldoAwal_GL.aspx" },
+				{ "nama": "Jurnal Memorial", "path": "/gl/jurnal-memorial", "level": 2, "urutan": 100, "cot": "GL01.aspx" },
+				{ "nama": "Penerimaan Kas", "path": "/gl/penerimaan-kas", "level": 2, "urutan": 110, "cot": "GL02.aspx" },
+				{ "nama": "Pengeluaran Kas", "path": "/gl/pengeluaran-kas", "level": 2, "urutan": 120, "cot": "GL03.aspx" },
+				{ "nama": "Penerimaan Bank", "path": "/gl/penerimaan-bank", "level": 2, "urutan": 130, "cot": "GL04.aspx" },
+				{ "nama": "Pengeluaran Bank", "path": "/gl/pengeluaran-bank", "level": 2, "urutan": 140, "cot": "GL05.aspx" },
+				{ "nama": "Invoice", "path": "/gl/invoice", "level": 2, "urutan": 150, "cot": "TransaksiACC1.aspx" },
+				{ "nama": "Closing G/L", "path": "/gl/closing", "level": 2, "urutan": 160, "cot": "Utilities1.aspx" },
+				{ "nama": "Listing Jurnal", "path": "/gl/report/listing-jurnal", "level": 3, "urutan": 200, "cot": "ReportGL1.aspx" },
+				{ "nama": "Buku Besar", "path": "/gl/report/buku-besar", "level": 3, "urutan": 210, "cot": "ReportGL2.aspx" },
+				{ "nama": "Neraca Percobaan", "path": "/gl/report/neraca-percobaan", "level": 3, "urutan": 220, "cot": "ReportGL3.aspx" },
+				{ "nama": "Rugi/Laba", "path": "/gl/report/rugi-laba", "level": 3, "urutan": 230, "cot": "ReportGL4.aspx" },
+				{ "nama": "Neraca", "path": "/gl/report/neraca", "level": 3, "urutan": 240, "cot": "ReportGL5.aspx" },
+				{ "nama": "Rugi/Laba - Cost Center", "path": "/gl/report/rugi-laba-cost-center", "level": 3, "urutan": 250, "cot": "ReportGL6.aspx" },
+				{ "nama": "Arus Kas/Bank", "path": "/gl/report/arus-kas", "level": 3, "urutan": 260, "cot": "ReportGL7.aspx" }
+			]
+		}
+	]
+}

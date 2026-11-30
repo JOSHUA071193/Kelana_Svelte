@@ -1,0 +1,48 @@
+# Builds and deploys to the IIS site on every push to main (a merged PR), or on demand from
+# Actions → "Deploy ke IIS" → Run workflow. Runs on the self-hosted runner installed on the web
+# server itself — see DEPLOY.md, "Deploy otomatis". The site folder and app pool can be
+# overridden with the repository variables IIS_SITE_PATH / IIS_APP_POOL.
+name: Deploy ke IIS
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the running one instead of cancelling it mid-copy.
+concurrency:
+  group: deploy-iis
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Its own label: the server also runs a runner for another site, which must never pick this up.
+    runs-on: [self-hosted, windows, pnu-iis]
+    timeout-minutes: 30
+    env:
+      IIS_SITE_PATH: ${{ vars.IIS_SITE_PATH || 'D:\www\DEMO\Svelte-PNU' }}
+      # The pool, not the site: site "pnu-demo" runs in app pool "demo".
+      IIS_APP_POOL: ${{ vars.IIS_APP_POOL || 'demo' }}
+    steps:
+      # clean: false keeps node_modules between runs; scripts/ci-install.ps1 reinstalls only
+      # when package-lock.json changed. vite build replaces build\ itself.
+      - uses: actions/checkout@v7
+        with:
+          clean: false
+
+      - name: Install
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\ci-install.ps1
+
+      # Fails the run before anything on the server is touched.
+      - name: Type check
+        shell: cmd
+        run: npm run check
+
+      - name: Build
+        shell: cmd
+        run: npm run build
+
+      - name: Deploy
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\deploy-iis.ps1 -SitePath "%IIS_SITE_PATH%" -AppPool "%IIS_APP_POOL%"

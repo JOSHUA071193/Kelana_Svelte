@@ -1,0 +1,135 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { goto, invalidateAll } from '$app/navigation';
+	import { page as pageState } from '$app/state';
+	import { enterToNext } from '$lib/actions/enter-to-next';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import * as Select from '$lib/components/ui/select';
+	import { Button } from '$lib/components/ui/button';
+	import { Input } from '$lib/components/ui/input';
+	import { Label } from '$lib/components/ui/label';
+	import { Switch } from '$lib/components/ui/switch';
+	import { toast } from '$lib/components/ui/sonner';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import type { MasterRow, MasterTabMeta } from '$lib/master/types';
+
+	let {
+		open = $bindable(false),
+		tab,
+		item
+	}: {
+		open?: boolean;
+		tab: MasterTabMeta;
+		/** null = create. */
+		item: MasterRow | null;
+	} = $props();
+
+	let loading = $state(false);
+	/** Switch/select values, which have no native input to read back. */
+	let values = $state<Record<string, string | boolean>>({});
+
+	const formFields = $derived(tab.fields.filter((f) => f.form !== false));
+
+	$effect(() => {
+		if (!open) return;
+		const next: Record<string, string | boolean> = {};
+		for (const f of tab.fields) {
+			if (f.type === 'bool' || f.type === 'select') {
+				next[f.name] = item ? ((item[f.name] as string | boolean) ?? '') : (f.default ?? (f.type === 'bool' ? false : ''));
+			}
+		}
+		values = next;
+	});
+
+	const action = $derived(`?/save${pageState.url.searchParams.get('tab') ? `&tab=${pageState.url.searchParams.get('tab')}` : ''}`);
+</script>
+
+<Dialog.Root bind:open>
+	<Dialog.Content class="sm:max-w-lg">
+		<Dialog.Header>
+			<Dialog.Title>{item ? 'Edit' : 'Tambah'} {tab.title}</Dialog.Title>
+			<Dialog.Description>{item ? 'Perbarui data di bawah ini.' : 'Isi data baru di bawah ini.'}</Dialog.Description>
+		</Dialog.Header>
+
+		<form
+			method="POST"
+			{action}
+			use:enterToNext
+			use:enhance={() => {
+				loading = true;
+				return async ({ result, update }) => {
+					loading = false;
+					if (result.type === 'success') {
+						toast.success(item ? 'Data berhasil diperbarui.' : 'Data berhasil ditambahkan.');
+						open = false;
+						const focusId = (result.data as { focusId?: string })?.focusId;
+						if (focusId) {
+							const url = new URL(pageState.url);
+							url.searchParams.delete('page');
+							url.searchParams.set('focus', focusId);
+							await goto(url, { keepFocus: true, noScroll: true, invalidateAll: true });
+						} else {
+							await invalidateAll();
+						}
+					} else if (result.type === 'failure') {
+						toast.error((result.data?.error as string) ?? 'Terjadi kesalahan.');
+					}
+					await update({ reset: false });
+				};
+			}}
+			class="grid gap-4"
+		>
+			<input type="hidden" name="id" value={item?.id ?? ''} />
+
+			{#each formFields as f (f.name)}
+				{#if f.type === 'bool'}
+					<input type="hidden" name={f.name} value={String(values[f.name] === true)} />
+					<div class="flex items-center justify-between rounded-md border px-3 py-2.5">
+						<Label for={`mf-${f.name}`}>{f.label}</Label>
+						<Switch id={`mf-${f.name}`} checked={values[f.name] === true} onCheckedChange={(v) => (values[f.name] = v)} />
+					</div>
+				{:else if f.type === 'select'}
+					<div class="grid gap-1.5">
+						<Label for={`mf-${f.name}`}>{f.label}</Label>
+						<Select.Root type="single" name={f.name} value={String(values[f.name] ?? '')} onValueChange={(v) => (values[f.name] = v)}>
+							<Select.Trigger id={`mf-${f.name}`} class="w-full">
+								{f.options?.find((o) => o.value === values[f.name])?.label ?? 'Pilih…'}
+							</Select.Trigger>
+							<Select.Content>
+								{#each f.options ?? [] as opt (opt.value)}
+									<Select.Item value={opt.value} label={opt.label} />
+								{/each}
+							</Select.Content>
+						</Select.Root>
+					</div>
+				{:else if f.isKey && item}
+					<div class="grid gap-1.5">
+						<Label>{f.label}</Label>
+						<div class="rounded-md border bg-muted px-3 py-2 text-sm font-medium">{item[f.name]}</div>
+					</div>
+				{:else}
+					<div class="grid gap-1.5">
+						<Label for={`mf-${f.name}`}>{f.label}</Label>
+						<Input
+							id={`mf-${f.name}`}
+							name={f.name}
+							value={item ? String(item[f.name] ?? '') : ''}
+							maxlength={f.length}
+							required={f.required}
+							class={f.uppercase ? 'uppercase' : ''}
+							placeholder={f.autoHint}
+						/>
+					</div>
+				{/if}
+			{/each}
+
+			<Dialog.Footer>
+				<Button type="button" variant="outline" onclick={() => (open = false)} disabled={loading}>Batal</Button>
+				<Button type="submit" disabled={loading}>
+					{#if loading}<LoaderCircle class="animate-spin" />{/if}
+					Simpan
+				</Button>
+			</Dialog.Footer>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>

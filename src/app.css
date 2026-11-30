@@ -1,0 +1,989 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+	--background: oklch(1 0 0);
+	--foreground: oklch(0.145 0 0);
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.145 0 0);
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.145 0 0);
+	--primary: oklch(0.205 0 0);
+	--primary-foreground: oklch(0.985 0 0);
+	--secondary: oklch(0.97 0 0);
+	--secondary-foreground: oklch(0.205 0 0);
+	--muted: oklch(0.97 0 0);
+	--muted-foreground: oklch(0.556 0 0);
+	--accent: oklch(0.97 0 0);
+	--accent-foreground: oklch(0.205 0 0);
+	--destructive: oklch(0.577 0.245 27.325);
+	--destructive-foreground: oklch(0.985 0 0);
+	--success: oklch(0.6 0.15 145);
+	--success-foreground: oklch(0.985 0 0);
+	--warning: oklch(0.75 0.15 75);
+	--warning-foreground: oklch(0.145 0 0);
+	--border: oklch(0.922 0 0);
+	--input: oklch(0.922 0 0);
+	--ring: oklch(0.708 0 0);
+	--radius: 0.5rem;
+	--sidebar: oklch(0.985 0 0);
+	--sidebar-foreground: oklch(0.145 0 0);
+	--sidebar-primary: oklch(0.205 0 0);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+	--sidebar-accent: oklch(0.94 0 0);
+	--sidebar-accent-foreground: oklch(0.205 0 0);
+	--sidebar-border: oklch(0.922 0 0);
+}
+
+.dark {
+	--background: oklch(0.145 0 0);
+	--foreground: oklch(0.985 0 0);
+	--card: oklch(0.18 0 0);
+	--card-foreground: oklch(0.985 0 0);
+	--popover: oklch(0.18 0 0);
+	--popover-foreground: oklch(0.985 0 0);
+	--primary: oklch(0.922 0 0);
+	--primary-foreground: oklch(0.205 0 0);
+	--secondary: oklch(0.269 0 0);
+	--secondary-foreground: oklch(0.985 0 0);
+	--muted: oklch(0.269 0 0);
+	--muted-foreground: oklch(0.708 0 0);
+	--accent: oklch(0.269 0 0);
+	--accent-foreground: oklch(0.985 0 0);
+	--destructive: oklch(0.704 0.191 22.216);
+	--destructive-foreground: oklch(0.985 0 0);
+	--success: oklch(0.7 0.15 145);
+	--success-foreground: oklch(0.145 0 0);
+	--warning: oklch(0.8 0.15 75);
+	--warning-foreground: oklch(0.145 0 0);
+	--border: oklch(1 0 0 / 12%);
+	--input: oklch(1 0 0 / 18%);
+	--ring: oklch(0.556 0 0);
+	--sidebar: oklch(0.18 0 0);
+	--sidebar-foreground: oklch(0.985 0 0);
+	--sidebar-primary: oklch(0.922 0 0);
+	--sidebar-primary-foreground: oklch(0.205 0 0);
+	--sidebar-accent: oklch(0.269 0 0);
+	--sidebar-accent-foreground: oklch(0.985 0 0);
+	--sidebar-border: oklch(1 0 0 / 12%);
+}
+
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-success: var(--success);
+	--color-success-foreground: var(--success-foreground);
+	--color-warning: var(--warning);
+	--color-warning-foreground: var(--warning-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+
+	--font-sans:
+		'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		@apply bg-background text-foreground;
+		font-family: var(--font-sans);
+	}
+}
+
+@layer utilities {
+	.scrollbar-thin {
+		scrollbar-width: thin;
+	}
+
+	/*
+	 * The field a failed save points at (see $lib/form-errors.ts). One rule for every control
+	 * — input, select trigger, lookup, textarea — rather than a variant on each component, so a
+	 * custom control is marked the same way the moment it takes focus.
+	 */
+	/*
+	 * Grid pages fill the viewport without JavaScript. <main> turns into a column when it holds a
+	 * DataTable (`data-fill-page`); the table takes the height left under the page header and its
+	 * rows area (`data-fill-box`) the height left under the toolbar. Being CSS, it is right in the
+	 * server-rendered HTML already; measuring after load made the table jump on every refresh.
+	 *
+	 * The minimum is explicit: flex's automatic minimum would count every row and never let the
+	 * rows area scroll. 28rem holds a wrapped phone toolbar, a 15rem rows area and the pager, so a
+	 * short window scrolls the page rather than squashing the grid. Without :has() support the
+	 * rows area keeps its 70svh cap and the page simply scrolls.
+	 */
+	main:has(> [data-fill-page]) {
+		display: flex;
+		flex-direction: column;
+	}
+	main > [data-fill-page] {
+		flex: 1 1 0%;
+		min-height: 28rem;
+	}
+	main > [data-fill-page] > [data-fill-box] {
+		flex: 1 1 0%;
+		min-height: 15rem;
+		max-height: none;
+	}
+
+	[aria-invalid='true'] {
+		border-color: var(--destructive);
+		box-shadow: 0 0 0 2px color-mix(in oklab, var(--destructive) 25%, transparent);
+	}
+}
+
+/*
+ * Accent color themes — swap `--primary`/`--ring`/`--sidebar-primary` only;
+ * surfaces (background, card, border, muted) stay neutral in every theme.
+ * Selected via `document.documentElement[data-theme]` (see src/lib/theme.svelte.ts).
+ * "default" uses the base :root/.dark values above, so it has no block here.
+ */
+:root[data-theme='red'] {
+	--primary: oklch(0.577 0.245 27);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.577 0.245 27);
+	--sidebar-primary: oklch(0.577 0.245 27);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-theme='red'] {
+	--primary: oklch(0.704 0.191 22);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.704 0.191 22);
+	--sidebar-primary: oklch(0.704 0.191 22);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+:root[data-theme='rose'] {
+	--primary: oklch(0.586 0.24 17);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.586 0.24 17);
+	--sidebar-primary: oklch(0.586 0.24 17);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-theme='rose'] {
+	--primary: oklch(0.72 0.19 17);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.72 0.19 17);
+	--sidebar-primary: oklch(0.72 0.19 17);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+}
+
+:root[data-theme='orange'] {
+	--primary: oklch(0.646 0.222 41);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.646 0.222 41);
+	--sidebar-primary: oklch(0.646 0.222 41);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-theme='orange'] {
+	--primary: oklch(0.75 0.18 50);
+	--primary-foreground: oklch(0.145 0 0);
+	--ring: oklch(0.75 0.18 50);
+	--sidebar-primary: oklch(0.75 0.18 50);
+	--sidebar-primary-foreground: oklch(0.145 0 0);
+}
+
+:root[data-theme='amber'] {
+	--primary: oklch(0.769 0.188 70);
+	--primary-foreground: oklch(0.145 0 0);
+	--ring: oklch(0.769 0.188 70);
+	--sidebar-primary: oklch(0.769 0.188 70);
+	--sidebar-primary-foreground: oklch(0.145 0 0);
+}
+.dark[data-theme='amber'] {
+	--primary: oklch(0.85 0.17 85);
+	--primary-foreground: oklch(0.145 0 0);
+	--ring: oklch(0.85 0.17 85);
+	--sidebar-primary: oklch(0.85 0.17 85);
+	--sidebar-primary-foreground: oklch(0.145 0 0);
+}
+
+:root[data-theme='green'] {
+	--primary: oklch(0.6 0.15 145);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.6 0.15 145);
+	--sidebar-primary: oklch(0.6 0.15 145);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-theme='green'] {
+	--primary: oklch(0.72 0.15 145);
+	--primary-foreground: oklch(0.145 0 0);
+	--ring: oklch(0.72 0.15 145);
+	--sidebar-primary: oklch(0.72 0.15 145);
+	--sidebar-primary-foreground: oklch(0.145 0 0);
+}
+
+:root[data-theme='teal'] {
+	--primary: oklch(0.6 0.14 175);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.6 0.14 175);
+	--sidebar-primary: oklch(0.6 0.14 175);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-theme='teal'] {
+	--primary: oklch(0.72 0.13 175);
+	--primary-foreground: oklch(0.145 0 0);
+	--ring: oklch(0.72 0.13 175);
+	--sidebar-primary: oklch(0.72 0.13 175);
+	--sidebar-primary-foreground: oklch(0.145 0 0);
+}
+
+:root[data-theme='blue'] {
+	--primary: oklch(0.585 0.2 260);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.585 0.2 260);
+	--sidebar-primary: oklch(0.585 0.2 260);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-theme='blue'] {
+	--primary: oklch(0.72 0.16 260);
+	--primary-foreground: oklch(0.145 0 0);
+	--ring: oklch(0.72 0.16 260);
+	--sidebar-primary: oklch(0.72 0.16 260);
+	--sidebar-primary-foreground: oklch(0.145 0 0);
+}
+
+:root[data-theme='indigo'] {
+	--primary: oklch(0.585 0.21 275);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.585 0.21 275);
+	--sidebar-primary: oklch(0.585 0.21 275);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-theme='indigo'] {
+	--primary: oklch(0.72 0.17 275);
+	--primary-foreground: oklch(0.145 0 0);
+	--ring: oklch(0.72 0.17 275);
+	--sidebar-primary: oklch(0.72 0.17 275);
+	--sidebar-primary-foreground: oklch(0.145 0 0);
+}
+
+:root[data-theme='violet'] {
+	--primary: oklch(0.58 0.22 293);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.58 0.22 293);
+	--sidebar-primary: oklch(0.58 0.22 293);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-theme='violet'] {
+	--primary: oklch(0.72 0.18 293);
+	--primary-foreground: oklch(0.145 0 0);
+	--ring: oklch(0.72 0.18 293);
+	--sidebar-primary: oklch(0.72 0.18 293);
+	--sidebar-primary-foreground: oklch(0.145 0 0);
+}
+
+:root[data-theme='pink'] {
+	--primary: oklch(0.62 0.21 350);
+	--primary-foreground: oklch(0.985 0 0);
+	--ring: oklch(0.62 0.21 350);
+	--sidebar-primary: oklch(0.62 0.21 350);
+	--sidebar-primary-foreground: oklch(0.985 0 0);
+}
+.dark[data-theme='pink'] {
+	--primary: oklch(0.74 0.17 350);
+	--primary-foreground: oklch(0.145 0 0);
+	--ring: oklch(0.74 0.17 350);
+	--sidebar-primary: oklch(0.74 0.17 350);
+	--sidebar-primary-foreground: oklch(0.145 0 0);
+}
+
+/*
+ * Surface palettes — `document.documentElement[data-palette]`.
+ *
+ * Deliberately never touch `--primary`/`--ring`: those belong to the accent blocks above,
+ * which carry the same specificity, so a palette that set them would win or lose purely on
+ * source order. Keeping the two axes on disjoint variables lets any palette combine with
+ * any accent.
+ *
+ * Rather than spell out nineteen colours per palette (times eighteen palettes, times light
+ * and dark), each palette supplies a few seeds — a hue, how strongly to tint, and the odd
+ * lightness where it needs to break the pattern — and the two blocks below derive the rest.
+ * The chroma of every surface is a multiple of one `--p-c` knob, so a palette stays in tune
+ * with itself and a new one is six lines instead of forty.
+ *
+ * The selector is a bare attribute, not `:root[…]`, so the same tokens resolve on any
+ * element carrying `data-palette` — which is how the picker's swatches render a real
+ * miniature of each palette instead of hand-copied hex values that drift out of date.
+ */
+[data-palette] {
+	--background: oklch(var(--p-bg-l, 0.99) var(--p-c) var(--p-h));
+	--foreground: oklch(var(--p-fg-l, 0.17) calc(var(--p-c) * 3) var(--p-fg-h, var(--p-h)));
+	--card: oklch(var(--p-card-l, 0.998) calc(var(--p-c) * 0.5) var(--p-h));
+	--card-foreground: var(--foreground);
+	--popover: var(--card);
+	--popover-foreground: var(--foreground);
+	--secondary: oklch(var(--p-muted-l, 0.96) calc(var(--p-c) * 2) var(--p-h));
+	--secondary-foreground: var(--foreground);
+	--muted: var(--secondary);
+	--muted-foreground: oklch(var(--p-mfg-l, 0.54) calc(var(--p-c) * 2.5) var(--p-fg-h, var(--p-h)));
+	--accent: oklch(var(--p-accent-l, 0.94) calc(var(--p-c) * 3) var(--p-h));
+	--accent-foreground: var(--foreground);
+	--border: oklch(var(--p-border-l, 0.91) calc(var(--p-c) * 2) var(--p-h));
+	--input: var(--border);
+	--sidebar: oklch(var(--p-sidebar-l, 0.97) calc(var(--p-c) * 2) var(--p-h));
+	--sidebar-foreground: var(--p-sidebar-fg, var(--foreground));
+	--sidebar-accent: oklch(var(--p-sb-accent-l, 0.925) calc(var(--p-c) * 3) var(--p-h));
+	--sidebar-accent-foreground: var(--p-sidebar-fg, var(--foreground));
+	--sidebar-border: var(--border);
+}
+
+.dark[data-palette],
+.dark [data-palette] {
+	--background: oklch(var(--pd-bg-l, 0.16) var(--pd-c, var(--p-c)) var(--pd-h, var(--p-h)));
+	--foreground: oklch(var(--pd-fg-l, 0.97) calc(var(--pd-c, var(--p-c)) * 0.5) var(--pd-h, var(--p-h)));
+	--card: oklch(var(--pd-card-l, 0.2) var(--pd-c, var(--p-c)) var(--pd-h, var(--p-h)));
+	--card-foreground: var(--foreground);
+	--popover: var(--card);
+	--popover-foreground: var(--foreground);
+	--secondary: oklch(var(--pd-muted-l, 0.28) calc(var(--pd-c, var(--p-c)) * 1.2) var(--pd-h, var(--p-h)));
+	--secondary-foreground: var(--foreground);
+	--muted: var(--secondary);
+	--muted-foreground: oklch(var(--pd-mfg-l, 0.73) calc(var(--pd-c, var(--p-c)) * 0.8) var(--pd-h, var(--p-h)));
+	--accent: oklch(var(--pd-accent-l, 0.3) calc(var(--pd-c, var(--p-c)) * 1.4) var(--pd-h, var(--p-h)));
+	--accent-foreground: var(--foreground);
+	/* Translucent white rather than a tinted colour: it sits correctly on both the page and
+	   the slightly lighter cards, which a fixed colour cannot do at once. */
+	--border: oklch(1 0 0 / 12%);
+	--input: oklch(1 0 0 / 18%);
+	--sidebar: oklch(var(--pd-sidebar-l, 0.195) var(--pd-c, var(--p-c)) var(--pd-h, var(--p-h)));
+	--sidebar-foreground: var(--foreground);
+	--sidebar-accent: oklch(var(--pd-sb-accent-l, 0.28) calc(var(--pd-c, var(--p-c)) * 1.4) var(--pd-h, var(--p-h)));
+	--sidebar-accent-foreground: var(--foreground);
+	--sidebar-border: var(--border);
+}
+
+/* --- Seeds -------------------------------------------------------------------------
+ * `--p-h` hue, `--p-c` how strongly surfaces are tinted. `--pd-*` override the dark
+ * ramp where a palette's dark side is genuinely its own thing (Nord's polar night is
+ * lighter than a normal dark theme; Midnight's is pure black). */
+
+/* Written out even though an absent attribute already means "neutral" on <html>: the
+   picker's swatch is an element carrying data-palette, and it needs real values too. */
+[data-palette='neutral'] {
+	--p-h: 0;
+	--p-c: 0;
+	--p-bg-l: 1;
+	--p-card-l: 1;
+	--p-fg-l: 0.145;
+	--p-mfg-l: 0.556;
+	--p-muted-l: 0.97;
+	--p-accent-l: 0.97;
+	--p-border-l: 0.922;
+	--p-sidebar-l: 0.985;
+	--p-sb-accent-l: 0.94;
+	--pd-bg-l: 0.145;
+	--pd-card-l: 0.18;
+	--pd-fg-l: 0.985;
+	--pd-mfg-l: 0.708;
+	--pd-muted-l: 0.269;
+	--pd-accent-l: 0.269;
+	--pd-sidebar-l: 0.18;
+	--pd-sb-accent-l: 0.269;
+}
+
+[data-palette='slate'] {
+	--p-h: 255;
+	--p-c: 0.006;
+	--p-bg-l: 0.995;
+	--p-card-l: 1;
+	--p-fg-l: 0.16;
+	--pd-bg-l: 0.17;
+	--pd-card-l: 0.205;
+	--pd-c: 0.015;
+	--pd-sidebar-l: 0.2;
+}
+
+[data-palette='stone'] {
+	--p-h: 75;
+	--p-c: 0.005;
+	--p-fg-h: 60;
+	--p-fg-l: 0.17;
+	--pd-h: 60;
+	--pd-c: 0.009;
+	--pd-bg-l: 0.16;
+}
+
+[data-palette='forest'] {
+	--p-h: 155;
+	--p-c: 0.006;
+	--p-fg-h: 160;
+	--p-card-l: 1;
+	--pd-h: 160;
+	--pd-c: 0.015;
+	--pd-bg-l: 0.155;
+	--pd-card-l: 0.19;
+	--pd-sidebar-l: 0.185;
+}
+
+/* Nord keeps its real "polar night" base, which is lighter than a typical dark theme. */
+[data-palette='nord'] {
+	--p-h: 235;
+	--p-c: 0.005;
+	--p-fg-h: 250;
+	--p-fg-l: 0.25;
+	--p-bg-l: 0.985;
+	--pd-h: 260;
+	--pd-c: 0.02;
+	--pd-bg-l: 0.26;
+	--pd-card-l: 0.3;
+	--pd-muted-l: 0.36;
+	--pd-accent-l: 0.38;
+	--pd-sidebar-l: 0.3;
+	--pd-sb-accent-l: 0.37;
+	--pd-fg-l: 0.93;
+	--pd-mfg-l: 0.75;
+}
+
+[data-palette='dracula'] {
+	--p-h: 300;
+	--p-c: 0.006;
+	--p-fg-l: 0.2;
+	--p-card-l: 1;
+	--pd-h: 285;
+	--pd-c: 0.025;
+	--pd-bg-l: 0.24;
+	--pd-card-l: 0.28;
+	--pd-muted-l: 0.35;
+	--pd-accent-l: 0.37;
+	--pd-sidebar-l: 0.27;
+	--pd-sb-accent-l: 0.36;
+	--pd-fg-l: 0.96;
+	--pd-mfg-l: 0.76;
+}
+
+/* Solarized's own base tones: #FDF6E3 cream in light, #002B36 deep teal in dark. */
+[data-palette='solarized'] {
+	--p-h: 95;
+	--p-c: 0.022;
+	--p-bg-l: 0.97;
+	--p-card-l: 0.985;
+	--p-muted-l: 0.94;
+	--p-accent-l: 0.92;
+	--p-border-l: 0.89;
+	--p-sidebar-l: 0.945;
+	--p-sb-accent-l: 0.9;
+	--p-fg-h: 200;
+	--p-fg-l: 0.35;
+	--p-mfg-l: 0.52;
+	--pd-h: 210;
+	--pd-c: 0.035;
+	--pd-bg-l: 0.23;
+	--pd-card-l: 0.27;
+	--pd-muted-l: 0.33;
+	--pd-accent-l: 0.35;
+	--pd-sidebar-l: 0.26;
+	--pd-sb-accent-l: 0.34;
+	--pd-fg-l: 0.87;
+	--pd-mfg-l: 0.68;
+}
+
+/* Midnight: true black in dark mode (OLED), high-contrast neutral in light, and the one
+   palette that ships its own dark sidebar in light mode — that contrast is the look. */
+[data-palette='midnight'] {
+	--p-h: 0;
+	--p-c: 0;
+	--p-bg-l: 1;
+	--p-card-l: 1;
+	--p-fg-l: 0.1;
+	--p-mfg-l: 0.48;
+	--p-border-l: 0.88;
+	--p-sidebar-l: 0.13;
+	--p-sb-accent-l: 0.24;
+	--p-sidebar-fg: oklch(0.97 0 0);
+	--pd-bg-l: 0;
+	--pd-card-l: 0.13;
+	--pd-muted-l: 0.2;
+	--pd-accent-l: 0.24;
+	--pd-sidebar-l: 0.08;
+	--pd-sb-accent-l: 0.22;
+	--pd-mfg-l: 0.7;
+}
+
+/* --- Popular editor palettes ------------------------------------------------------- */
+
+/* Tokyo Night — deep indigo, the most saturated of the blue family. */
+[data-palette='tokyo'] {
+	--p-h: 275;
+	--p-c: 0.008;
+	--p-fg-l: 0.19;
+	--pd-h: 272;
+	--pd-c: 0.028;
+	--pd-bg-l: 0.2;
+	--pd-card-l: 0.24;
+	--pd-muted-l: 0.31;
+	--pd-accent-l: 0.34;
+	--pd-sidebar-l: 0.175;
+	--pd-sb-accent-l: 0.32;
+	--pd-fg-l: 0.94;
+	--pd-mfg-l: 0.72;
+}
+
+/* Catppuccin — Latte in light, Mocha in dark; warmer and softer than Tokyo Night. */
+[data-palette='catppuccin'] {
+	--p-h: 295;
+	--p-c: 0.007;
+	--p-bg-l: 0.97;
+	--p-card-l: 0.99;
+	--p-muted-l: 0.94;
+	--p-border-l: 0.89;
+	--p-sidebar-l: 0.95;
+	--p-fg-l: 0.28;
+	--pd-h: 300;
+	--pd-c: 0.022;
+	--pd-bg-l: 0.22;
+	--pd-card-l: 0.26;
+	--pd-muted-l: 0.33;
+	--pd-accent-l: 0.35;
+	--pd-sidebar-l: 0.25;
+	--pd-sb-accent-l: 0.34;
+	--pd-fg-l: 0.94;
+	--pd-mfg-l: 0.76;
+}
+
+/* Gruvbox — warm retro brown/olive, the most strongly tinted palette here. */
+[data-palette='gruvbox'] {
+	--p-h: 80;
+	--p-c: 0.018;
+	--p-bg-l: 0.96;
+	--p-card-l: 0.975;
+	--p-muted-l: 0.93;
+	--p-border-l: 0.88;
+	--p-sidebar-l: 0.935;
+	--p-sb-accent-l: 0.89;
+	--p-fg-h: 60;
+	--p-fg-l: 0.3;
+	--p-mfg-l: 0.5;
+	--pd-h: 70;
+	--pd-c: 0.022;
+	--pd-bg-l: 0.22;
+	--pd-card-l: 0.26;
+	--pd-muted-l: 0.32;
+	--pd-accent-l: 0.34;
+	--pd-sidebar-l: 0.2;
+	--pd-sb-accent-l: 0.33;
+	--pd-fg-l: 0.91;
+	--pd-mfg-l: 0.72;
+}
+
+/* One Dark — the classic editor grey-blue; quieter than Tokyo Night on purpose. */
+[data-palette='onedark'] {
+	--p-h: 250;
+	--p-c: 0.004;
+	--p-fg-l: 0.2;
+	--pd-h: 250;
+	--pd-c: 0.014;
+	--pd-bg-l: 0.24;
+	--pd-card-l: 0.28;
+	--pd-muted-l: 0.34;
+	--pd-accent-l: 0.36;
+	--pd-sidebar-l: 0.22;
+	--pd-sb-accent-l: 0.35;
+	--pd-fg-l: 0.93;
+	--pd-mfg-l: 0.74;
+}
+
+/* Wine — deep burgundy; the only warm-red surface palette. */
+[data-palette='wine'] {
+	--p-h: 15;
+	--p-c: 0.008;
+	--p-bg-l: 0.985;
+	--p-card-l: 1;
+	--p-fg-l: 0.2;
+	--pd-h: 12;
+	--pd-c: 0.02;
+	--pd-bg-l: 0.19;
+	--pd-card-l: 0.23;
+	--pd-muted-l: 0.3;
+	--pd-accent-l: 0.32;
+	--pd-sidebar-l: 0.17;
+	--pd-sb-accent-l: 0.31;
+}
+
+/* Ocean — cyan-teal, cooler and brighter than Forest. */
+[data-palette='ocean'] {
+	--p-h: 205;
+	--p-c: 0.008;
+	--p-bg-l: 0.99;
+	--p-card-l: 1;
+	--p-fg-h: 215;
+	--p-fg-l: 0.18;
+	--pd-h: 210;
+	--pd-c: 0.022;
+	--pd-bg-l: 0.18;
+	--pd-card-l: 0.22;
+	--pd-muted-l: 0.29;
+	--pd-accent-l: 0.31;
+	--pd-sidebar-l: 0.16;
+	--pd-sb-accent-l: 0.3;
+}
+
+/* --- Corporate ---------------------------------------------------------------------
+ * Quieter on purpose: low chroma, nothing that competes with the data on screen. */
+
+[data-palette='navy'] {
+	--p-h: 265;
+	--p-c: 0.01;
+	--p-bg-l: 0.985;
+	--p-card-l: 1;
+	--p-fg-l: 0.18;
+	--p-sidebar-l: 0.955;
+	--pd-h: 265;
+	--pd-c: 0.024;
+	--pd-bg-l: 0.18;
+	--pd-card-l: 0.22;
+	--pd-sidebar-l: 0.155;
+}
+
+[data-palette='steel'] {
+	--p-h: 230;
+	--p-c: 0.003;
+	--p-bg-l: 0.985;
+	--p-card-l: 0.998;
+	--p-fg-l: 0.19;
+	--pd-c: 0.008;
+	--pd-bg-l: 0.175;
+	--pd-card-l: 0.215;
+}
+
+[data-palette='bankgreen'] {
+	--p-h: 165;
+	--p-c: 0.005;
+	--p-bg-l: 0.99;
+	--p-card-l: 1;
+	--p-fg-h: 170;
+	--p-fg-l: 0.18;
+	--pd-h: 168;
+	--pd-c: 0.012;
+	--pd-bg-l: 0.17;
+	--pd-card-l: 0.21;
+}
+
+[data-palette='brick'] {
+	--p-h: 35;
+	--p-c: 0.007;
+	--p-bg-l: 0.99;
+	--p-card-l: 1;
+	--p-fg-h: 30;
+	--p-fg-l: 0.19;
+	--pd-h: 32;
+	--pd-c: 0.015;
+	--pd-bg-l: 0.175;
+	--pd-card-l: 0.215;
+}
+
+/* --- Airy / light-leaning ----------------------------------------------------------
+ * Lighter and cleaner than the base set: paler surfaces, a touch more chroma so the
+ * tint still reads at those lightnesses. */
+
+[data-palette='sky'] {
+	--p-h: 230;
+	--p-c: 0.009;
+	--p-bg-l: 0.995;
+	--p-card-l: 1;
+	--p-muted-l: 0.965;
+	--p-sidebar-l: 0.975;
+	--p-fg-l: 0.18;
+	--pd-c: 0.018;
+	--pd-bg-l: 0.175;
+	--pd-card-l: 0.215;
+}
+
+[data-palette='mint'] {
+	--p-h: 175;
+	--p-c: 0.009;
+	--p-bg-l: 0.992;
+	--p-card-l: 1;
+	--p-muted-l: 0.96;
+	--p-fg-h: 180;
+	--p-fg-l: 0.18;
+	--pd-h: 178;
+	--pd-c: 0.016;
+	--pd-bg-l: 0.165;
+	--pd-card-l: 0.205;
+}
+
+[data-palette='sand'] {
+	--p-h: 85;
+	--p-c: 0.016;
+	--p-bg-l: 0.975;
+	--p-card-l: 0.99;
+	--p-muted-l: 0.945;
+	--p-border-l: 0.895;
+	--p-sidebar-l: 0.95;
+	--p-fg-h: 65;
+	--p-fg-l: 0.24;
+	--pd-h: 70;
+	--pd-c: 0.016;
+	--pd-bg-l: 0.185;
+	--pd-card-l: 0.225;
+}
+
+[data-palette='blush'] {
+	--p-h: 350;
+	--p-c: 0.01;
+	--p-bg-l: 0.99;
+	--p-card-l: 1;
+	--p-muted-l: 0.96;
+	--p-fg-l: 0.2;
+	--pd-h: 348;
+	--pd-c: 0.018;
+	--pd-bg-l: 0.185;
+	--pd-card-l: 0.225;
+}
+
+/* --- More editor palettes ----------------------------------------------------------- */
+
+/* Monokai — warm olive-grey, the classic dark-first scheme. */
+[data-palette='monokai'] {
+	--p-h: 95;
+	--p-c: 0.006;
+	--p-fg-l: 0.22;
+	--pd-h: 100;
+	--pd-c: 0.012;
+	--pd-bg-l: 0.22;
+	--pd-card-l: 0.26;
+	--pd-muted-l: 0.32;
+	--pd-accent-l: 0.34;
+	--pd-sidebar-l: 0.2;
+	--pd-sb-accent-l: 0.33;
+	--pd-fg-l: 0.93;
+}
+
+/* Everforest — soft, low-contrast green; the gentlest of the dark palettes. */
+[data-palette='everforest'] {
+	--p-h: 140;
+	--p-c: 0.012;
+	--p-bg-l: 0.975;
+	--p-card-l: 0.99;
+	--p-muted-l: 0.945;
+	--p-border-l: 0.9;
+	--p-sidebar-l: 0.95;
+	--p-fg-h: 145;
+	--p-fg-l: 0.3;
+	--p-mfg-l: 0.5;
+	--pd-h: 145;
+	--pd-c: 0.016;
+	--pd-bg-l: 0.25;
+	--pd-card-l: 0.29;
+	--pd-muted-l: 0.35;
+	--pd-accent-l: 0.37;
+	--pd-sidebar-l: 0.235;
+	--pd-sb-accent-l: 0.36;
+	--pd-fg-l: 0.9;
+	--pd-mfg-l: 0.72;
+}
+
+/* Kanagawa — muted ink blue, deliberately desaturated. */
+[data-palette='kanagawa'] {
+	--p-h: 245;
+	--p-c: 0.006;
+	--p-bg-l: 0.98;
+	--p-fg-l: 0.24;
+	--pd-h: 250;
+	--pd-c: 0.014;
+	--pd-bg-l: 0.21;
+	--pd-card-l: 0.25;
+	--pd-muted-l: 0.31;
+	--pd-accent-l: 0.33;
+	--pd-sidebar-l: 0.19;
+	--pd-sb-accent-l: 0.32;
+	--pd-fg-l: 0.91;
+}
+
+/* Rosé Pine — muted mauve; softer than Dracula and warmer than Catppuccin. */
+[data-palette='rosepine'] {
+	--p-h: 330;
+	--p-c: 0.009;
+	--p-bg-l: 0.985;
+	--p-card-l: 0.998;
+	--p-muted-l: 0.955;
+	--p-fg-l: 0.24;
+	--pd-h: 325;
+	--pd-c: 0.018;
+	--pd-bg-l: 0.22;
+	--pd-card-l: 0.26;
+	--pd-muted-l: 0.32;
+	--pd-accent-l: 0.34;
+	--pd-sidebar-l: 0.2;
+	--pd-sb-accent-l: 0.33;
+	--pd-fg-l: 0.93;
+}
+
+/* GitHub — barely tinted and high contrast; the closest thing here to "no theme". */
+[data-palette='github'] {
+	--p-h: 220;
+	--p-c: 0.003;
+	--p-bg-l: 1;
+	--p-card-l: 1;
+	--p-muted-l: 0.968;
+	--p-border-l: 0.9;
+	--p-sidebar-l: 0.975;
+	--p-fg-l: 0.16;
+	--pd-h: 225;
+	--pd-c: 0.012;
+	--pd-bg-l: 0.185;
+	--pd-card-l: 0.225;
+	--pd-fg-l: 0.95;
+}
+
+/* Ayu — warm amber-dark, the sunniest of the editor set. */
+[data-palette='ayu'] {
+	--p-h: 60;
+	--p-c: 0.012;
+	--p-bg-l: 0.985;
+	--p-card-l: 0.998;
+	--p-fg-h: 50;
+	--p-fg-l: 0.24;
+	--pd-h: 55;
+	--pd-c: 0.018;
+	--pd-bg-l: 0.185;
+	--pd-card-l: 0.225;
+	--pd-fg-l: 0.92;
+}
+
+/* --- More corporate ---------------------------------------------------------------- */
+
+[data-palette='teal'] {
+	--p-h: 190;
+	--p-c: 0.006;
+	--p-bg-l: 0.99;
+	--p-card-l: 1;
+	--p-fg-h: 195;
+	--p-fg-l: 0.18;
+	--pd-h: 195;
+	--pd-c: 0.014;
+	--pd-bg-l: 0.17;
+	--pd-card-l: 0.21;
+}
+
+[data-palette='plum'] {
+	--p-h: 320;
+	--p-c: 0.006;
+	--p-bg-l: 0.99;
+	--p-card-l: 1;
+	--p-fg-l: 0.19;
+	--pd-h: 315;
+	--pd-c: 0.014;
+	--pd-bg-l: 0.18;
+	--pd-card-l: 0.22;
+}
+
+/* Cooler and a shade darker than Netral, without reading as blue. */
+[data-palette='graphite'] {
+	--p-h: 250;
+	--p-c: 0.002;
+	--p-bg-l: 0.98;
+	--p-card-l: 0.995;
+	--p-muted-l: 0.95;
+	--p-border-l: 0.9;
+	--p-sidebar-l: 0.96;
+	--p-fg-l: 0.17;
+	--pd-c: 0.006;
+	--pd-bg-l: 0.155;
+	--pd-card-l: 0.195;
+	--pd-sidebar-l: 0.14;
+}
+
+[data-palette='olive'] {
+	--p-h: 120;
+	--p-c: 0.008;
+	--p-bg-l: 0.985;
+	--p-card-l: 0.998;
+	--p-fg-h: 125;
+	--p-fg-l: 0.2;
+	--pd-h: 125;
+	--pd-c: 0.014;
+	--pd-bg-l: 0.17;
+	--pd-card-l: 0.21;
+}
+
+/*
+ * Sidebar treatment — `document.documentElement[data-sidebar]`. Must stay below the
+ * palettes: same specificity, so source order is what lets it override their
+ * `--sidebar*` values.
+ *
+ * 'accent' points at `var(--primary)` instead of a fixed colour so it follows the
+ * accent picker without needing one block per colour.
+ */
+:root[data-sidebar='dark'],
+.dark[data-sidebar='dark'] {
+	--sidebar: oklch(0.21 0.01 265);
+	--sidebar-foreground: oklch(0.97 0 0);
+	--sidebar-accent: oklch(0.3 0.015 265);
+	--sidebar-accent-foreground: oklch(0.99 0 0);
+	--sidebar-border: oklch(1 0 0 / 12%);
+}
+:root[data-sidebar='accent'],
+.dark[data-sidebar='accent'] {
+	--sidebar: var(--primary);
+	--sidebar-foreground: var(--primary-foreground);
+	--sidebar-accent: color-mix(in oklch, var(--primary-foreground) 20%, transparent);
+	--sidebar-accent-foreground: var(--primary-foreground);
+	--sidebar-border: color-mix(in oklch, var(--primary-foreground) 16%, transparent);
+}
+
+/* DataTable styling — zebra rows + density (row height/padding), independent of accent theme. */
+[data-slot='data-table'] table tbody tr:nth-child(even) {
+	background-color: var(--muted);
+	background-color: color-mix(in oklch, var(--muted) 40%, transparent);
+}
+[data-slot='data-table'][data-density='compact'] th {
+	height: 2rem;
+}
+[data-slot='data-table'][data-density='compact'] td {
+	padding-top: 0.375rem;
+	padding-bottom: 0.375rem;
+}
+/* Selected row marker — click a row to select it (click again, or select another row, to change).
+   The accent stripe itself is a JS-positioned overlay (data-table.svelte), not table-cell CSS —
+   a sticky cell only pins that one row's first column, which collides with sibling rows' cells
+   once scrolled since they aren't pinned too. This is just the row's background highlight. */
+[data-slot='data-table'] table tbody tr[data-state='selected'] {
+	background-color: var(--muted);
+}
+
+/* Edge draws its own reveal-password eye and clear (x) inside inputs, with its own browser tooltip;
+   the app has its own controls, so the built-in ones are hidden. */
+input::-ms-reveal,
+input::-ms-clear {
+	display: none;
+}
+
+/* The row-select column of a grid: the checkbox sits in the middle of its cell, in the header and in
+   every row alike (a cell whose only content is the checkbox, whichever page draws it). */
+[data-slot='data-table'] th:has(> [role='checkbox']),
+[data-slot='data-table'] td:has(> [role='checkbox']:only-child) {
+	text-align: center;
+	padding-right: 0.75rem;
+}
