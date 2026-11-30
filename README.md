@@ -36,7 +36,7 @@ Untuk memigrasi satu menu:
 
 | Modul | Menu | Sudah dibangun |
 |---|---|---|
-| Sales | 24 | Master: Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group |
+| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group |
 | Purchase | 10 | – |
 | Inventory | 19 | Master: Gudang, Prinsipal, Ekspedisi |
 | Piutang (AR) | 12 | – |
@@ -72,7 +72,11 @@ Hapus = nonaktifkan. Klik baris → Kontak Person (tambah/edit/non aktif), Kredi
 nominal), Log (tambah/edit; hapus khusus admin) dan "Pindah Salesman" (customer tanpa salesman
 ikut dibuatkan barisnya). Belum: foto aktivitas mobile dan AR › Daftar Customer.
 
-Belum: Supplier, Salesman, Link Salesman, Kredit Limit, MasterList
+Field master bisa berupa pilihan dari master lain (`lookup`, mis. Divisi & Supervisor di Salesman — grid
+menampilkan namanya), PIN (`password`: tidak pernah dikirim ke browser, kosong saat edit = tetap),
+dan isian yang disembunyikan saat tambah (`createForm: false`, memakai nilai awal aturan `New` COT).
+
+Belum: Supplier, Link Salesman, Kredit Limit, MasterList
 Customer-Salesman, Rencana Kunjungan, Daftar Perkiraan, dan grid "harga per prinsipal" di Tipe Harga.
 
 Inti yang sudah jalan: login, sidebar menu dari DB + hak akses per user, Manajemen User,

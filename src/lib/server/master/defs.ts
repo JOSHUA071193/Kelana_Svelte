@@ -13,6 +13,13 @@ export interface MasterField extends MasterFieldMeta {
 	column: string;
 	/** Must be unique within the member (for a code column next to an identity key). */
 	unique?: boolean;
+	/**
+	 * A select filled from another master of the same member (trusted identifiers), e.g. the
+	 * salesman's Divisi and Supervisor. The grid shows the label in place of the code.
+	 */
+	lookup?: { table: string; value: string; label: string };
+	/** An empty value is stored as NULL (optional lookups whose old rows hold NULL). */
+	nullable?: boolean;
 }
 
 export interface MasterKey {
@@ -116,6 +123,9 @@ function codeName(o: {
 		usedBy: o.usedBy
 	};
 }
+
+/** Options whose code is also their label (COT item lists like REGULER / KANVAS). */
+const opts = (...values: string[]): MasterOption[] => values.map((value) => ({ value, label: value }));
 
 /** A customer attribute (segment, tipe, group, area, tipe harga) is used by mCustomer. */
 const customerCol = (column: string) => [{ table: 'mCustomer', column, label: 'customer' }];
@@ -272,6 +282,56 @@ export const MASTER_PAGES: MasterPageDef[] = [
 				// Old `New` rule: every supervisor starts with PIN 123456 for the mobile app.
 				insertFixed: { PasswordMobile: '123456' },
 				activeColumn: 'StatusAktif'
+			}
+		]
+	},
+	{
+		// COT Sales111 (mSalesman0): SALESMAN and TEKNISI side by side (Kolektor/Sopir are defined
+		// in the old page but not placed on it).
+		path: '/sales/master/salesman',
+		title: 'Salesman & Teknisi',
+		layout: 'columns',
+		tabs: [
+			{
+				id: 'salesman',
+				title: 'Salesman',
+				cot: 'mSalesman1',
+				table: 'mSalesman',
+				memberColumn: 'MemberID',
+				// Old `New` rule: 'S0' + (highest number after 'S0' + 1), over the whole table.
+				key: { column: 'SalesmanID', name: 'kode', label: 'Salesman ID', kind: 'auto', length: 25, autoPrefix: 'S0' },
+				fields: [
+					text('nama', 'NamaSalesman', 'Nama Salesman', 100),
+					{ name: 'tipe', column: 'TipeSalesman', label: 'Tipe Salesman', type: 'select', required: true, default: 'REGULER', options: opts('REGULER', 'KANVAS', 'MOTORIS') },
+					{ name: 'supervisor', column: 'SupervisorID', label: 'Supervisor', type: 'select', nullable: true, lookup: { table: 'mSupervisor', value: 'SupervisorID', label: 'NamaSupervisor' } },
+					{ name: 'divisi', column: 'DivisiID', label: 'Divisi', type: 'select', required: true, defaultFirst: true, lookup: { table: 'mDivisi', value: 'DivisiID', label: 'NamaDivisi' } },
+					{ name: 'mobile', column: 'TipeMobile', label: 'Tipe Mobile', type: 'select', required: true, default: 'OFFLINE', options: opts('OFFLINE', 'MOBILE') },
+					// Hidden on create (starts as 123456, like the old rule); typed as a password on edit.
+					{ name: 'pin', column: 'PasswordMobile', label: 'Pin Mobile', type: 'password', length: 25, grid: false, createForm: false, default: '123456' },
+					{ ...aktif('StatusAktif', 'Aktif'), createForm: false }
+				],
+				audit: AUDIT_FULL,
+				// Salesmen are referenced by SO, SJ, AR and the customer links: switched off, never deleted.
+				activeColumn: 'StatusAktif',
+				orderBy: '[SalesmanID]'
+			},
+			{
+				id: 'teknisi',
+				title: 'Teknisi',
+				cot: 'mTeknisi',
+				table: 'mTeknisi',
+				memberColumn: 'MemberID',
+				key: { column: 'TeknisiID', name: 'kode', label: 'Teknisi ID', kind: 'auto', length: 25, autoPrefix: 'T0' },
+				fields: [
+					text('nama', 'NamaTeknisi', 'Nama Teknisi', 150),
+					{ name: 'telp', column: 'NoTelp', label: 'No Telp', type: 'text', length: 25 },
+					// The old create form leaves StatusAktif NULL; a new teknisi starts active here.
+					{ ...aktif(), createForm: false }
+				],
+				audit: AUDIT_FULL,
+				// The old page's "Non Aktif" action.
+				activeColumn: 'StatusAktif',
+				orderBy: '[TeknisiID]'
 			}
 		]
 	},

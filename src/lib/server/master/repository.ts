@@ -1,6 +1,6 @@
 import { queryWith } from '$lib/server/db';
 import { buildFilterSql, buildOrderBy, type SqlColumnMap } from '$lib/server/services/sql-filter';
-import type { MasterFieldMeta, MasterRow, MasterTabMeta } from '$lib/master/types';
+import type { MasterFieldMeta, MasterOption, MasterRow, MasterTabMeta } from '$lib/master/types';
 import type { PaginatedResult, PaginationParams } from '$lib/types';
 import type { MasterDef } from './defs';
 
@@ -32,15 +32,42 @@ export function toTabMeta(def: MasterDef): MasterTabMeta {
 	return {
 		id: def.id,
 		title: def.title,
-		fields: [key, ...def.fields.map(({ column: _c, unique: _u, ...meta }) => meta)],
+		fields: [key, ...def.fields.map(({ column: _c, unique: _u, lookup: _l, nullable: _n, ...meta }) => meta)],
 		softDelete: Boolean(def.activeColumn),
 		identityKey: def.key.kind === 'identity'
 	};
 }
 
+/** The options of every `lookup` field, read from its master within the member. */
+export async function lookupOptions(def: MasterDef, memberId: number): Promise<Record<string, MasterOption[]>> {
+	const out: Record<string, MasterOption[]> = {};
+	await Promise.all(
+		def.fields
+			.filter((f) => f.lookup)
+			.map(async (f) => {
+				const l = f.lookup!;
+				const rows = await queryWith<{ v: unknown; l: unknown }>(
+					`SELECT ${q(l.value)} AS v, ${q(l.label)} AS l FROM dbo.${q(l.table)} WHERE [MemberID] = @memberId ORDER BY ${q(l.value)}`,
+					{ memberId }
+				);
+				out[f.name] = rows.map((r) => ({ value: String(r.v ?? '').trim(), label: String(r.l ?? r.v ?? '').trim() }));
+			})
+	);
+	return out;
+}
+
+/** One stored row, for checks against its current values (a lookup code the master lost). */
+export async function getMasterRow(def: MasterDef, memberId: number, key: string): Promise<MasterRow | null> {
+	if (def.key.kind === 'identity' && !/^\d+$/.test(key)) return null;
+	const { where, bound } = keyWhere(def, memberId, key);
+	const rows = await queryWith<Record<string, unknown>>(`SELECT ${selectList(def)} FROM dbo.${q(def.table)} ${where}`, bound);
+	return rows[0] ? mapRow(def, rows[0]) : null;
+}
+
 function columnMap(def: MasterDef): SqlColumnMap {
 	const map: SqlColumnMap = { [def.key.name]: q(def.key.column) };
 	for (const f of def.fields) {
+		if (f.type === 'password') continue; // not sortable or filterable from the URL
 		map[f.name] = f.type === 'bool' ? `CASE WHEN ISNULL(${q(f.column)}, 0) = 1 THEN 'yes' ELSE 'no' END` : q(f.column);
 	}
 	return map;
@@ -66,7 +93,7 @@ function listWhere(def: MasterDef, memberId: number, params: PaginationParams) {
 	const search = params.search?.trim();
 	if (search) {
 		bound.search = `%${escapeLike(search)}%`;
-		const cols = [def.key.column, ...def.fields.filter((f) => f.type !== 'bool').map((f) => f.column)];
+		const cols = [def.key.column, ...def.fields.filter((f) => f.type !== 'bool' && f.type !== 'password').map((f) => f.column)];
 		clauses.push(`(${cols.map((c) => `ISNULL(CONVERT(nvarchar(4000), ${q(c)}), '') LIKE @search ESCAPE '\\'`).join(' OR ')})`);
 	}
 	return { where: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '', bound };
@@ -87,13 +114,15 @@ function orderBy(def: MasterDef, params: PaginationParams): string {
 }
 
 function selectList(def: MasterDef): string {
-	return [`${q(def.key.column)} AS [__key]`, ...def.fields.map((f) => `${q(f.column)} AS [${f.name}]`)].join(', ');
+	// A password never leaves the server.
+	return [`${q(def.key.column)} AS [__key]`, ...def.fields.filter((f) => f.type !== 'password').map((f) => `${q(f.column)} AS [${f.name}]`)].join(', ');
 }
 
 function mapRow(def: MasterDef, r: Record<string, unknown>): MasterRow {
 	const id = String(r.__key ?? '').trim();
 	const row: MasterRow = { id, [def.key.name]: id };
 	for (const f of def.fields) {
+		if (f.type === 'password') continue;
 		const v = r[f.name];
 		row[f.name] = f.type === 'bool' ? v === true || v === 1 : v == null ? '' : String(v).trim();
 	}
@@ -144,7 +173,8 @@ export async function listMaster(def: MasterDef, memberId: number, params: Pagin
 
 // --- Writes -----------------------------------------------------------------------------
 
-export type MasterValues = Record<string, string | boolean>;
+/** A field left out (undefined) is not written — a blank password on edit. */
+export type MasterValues = Record<string, string | boolean | null | undefined>;
 
 export class MasterError extends Error {}
 
@@ -216,7 +246,7 @@ export async function insertMaster(def: MasterDef, memberId: number, values: Mas
 	};
 	if (def.memberColumn) add(def.memberColumn, memberId);
 	if (def.key.kind !== 'identity') add(def.key.column, key);
-	for (const f of def.fields) add(f.column, values[f.name]);
+	for (const f of def.fields) if (values[f.name] !== undefined) add(f.column, values[f.name]);
 	for (const [c, v] of Object.entries(def.insertFixed ?? {})) add(c, v);
 	if (def.audit.createUser) add(def.audit.createUser, actor);
 	if (def.audit.createDate) add(def.audit.createDate, null, 'GETDATE()');
@@ -240,6 +270,7 @@ export async function updateMaster(def: MasterDef, memberId: number, key: string
 	const { where, bound } = keyWhere(def, memberId, key);
 	const sets: string[] = [];
 	def.fields.forEach((f, i) => {
+		if (values[f.name] === undefined) return;
 		sets.push(`${q(f.column)} = @v${i}`);
 		bound[`v${i}`] = values[f.name];
 	});

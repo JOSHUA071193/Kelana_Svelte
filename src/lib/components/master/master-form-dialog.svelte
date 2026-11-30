@@ -11,7 +11,7 @@
 	import { Switch } from '$lib/components/ui/switch';
 	import { toast } from '$lib/components/ui/sonner';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
-	import type { MasterRow, MasterTabMeta } from '$lib/master/types';
+	import type { MasterFieldMeta, MasterOption, MasterRow, MasterTabMeta } from '$lib/master/types';
 
 	let {
 		open = $bindable(false),
@@ -31,14 +31,27 @@
 	/** Switch/select values, which have no native input to read back. */
 	let values = $state<Record<string, string | boolean>>({});
 
-	const formFields = $derived(tab.fields.filter((f) => f.form !== false));
+	const formFields = $derived(tab.fields.filter((f) => f.form !== false && (item !== null || f.createForm !== false)));
+
+	/** Select choices: an optional one can be cleared; an old code the master lost is still shown. */
+	const NONE = '__none';
+	function choices(f: MasterFieldMeta): MasterOption[] {
+		const list = [...(f.options ?? [])];
+		const v = String(values[f.name] ?? '');
+		if (v && !list.some((o) => o.value === v)) list.push({ value: v, label: `${v} (tidak ada di master)` });
+		return f.required ? list : [{ value: NONE, label: '— Tidak ada —' }, ...list];
+	}
 
 	$effect(() => {
 		if (!open) return;
 		const next: Record<string, string | boolean> = {};
 		for (const f of tab.fields) {
 			if (f.type === 'bool' || f.type === 'select') {
-				next[f.name] = item ? ((item[f.name] as string | boolean) ?? '') : (f.default ?? (f.type === 'bool' ? false : ''));
+				next[f.name] = item
+					? ((item[f.name] as string | boolean) ?? '')
+					: f.defaultFirst
+						? (f.options?.[0]?.value ?? '')
+						: (f.default ?? (f.type === 'bool' ? false : ''));
 			}
 		}
 		values = next;
@@ -94,16 +107,29 @@
 				{:else if f.type === 'select'}
 					<div class="grid gap-1.5">
 						<Label for={`mf-${f.name}`}>{f.label}</Label>
-						<Select.Root type="single" name={f.name} value={String(values[f.name] ?? '')} onValueChange={(v) => (values[f.name] = v)}>
+						<input type="hidden" name={f.name} value={String(values[f.name] ?? '')} />
+						<Select.Root type="single" value={String(values[f.name] || (f.required ? '' : NONE))} onValueChange={(v) => (values[f.name] = v === NONE ? '' : v)}>
 							<Select.Trigger id={`mf-${f.name}`} class="w-full">
-								{f.options?.find((o) => o.value === values[f.name])?.label ?? 'Pilih…'}
+								{choices(f).find((o) => o.value === (values[f.name] || NONE))?.label ?? 'Pilih…'}
 							</Select.Trigger>
 							<Select.Content>
-								{#each f.options ?? [] as opt (opt.value)}
+								{#each choices(f) as opt (opt.value)}
 									<Select.Item value={opt.value} label={opt.label} />
 								{/each}
 							</Select.Content>
 						</Select.Root>
+					</div>
+				{:else if f.type === 'password'}
+					<div class="grid gap-1.5">
+						<Label for={`mf-${f.name}`}>{f.label}</Label>
+						<Input
+							id={`mf-${f.name}`}
+							name={f.name}
+							type="password"
+							autocomplete="new-password"
+							maxlength={f.length}
+							placeholder={item ? 'Kosongkan bila tidak diubah' : ''}
+						/>
 					</div>
 				{:else if f.isKey && item}
 					<div class="grid gap-1.5">

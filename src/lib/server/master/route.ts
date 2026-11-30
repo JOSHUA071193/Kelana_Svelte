@@ -1,11 +1,21 @@
 import { error, fail, type Actions, type ServerLoadEvent } from '@sveltejs/kit';
-import type { MasterRow, MasterTabMeta } from '$lib/master/types';
+import type { MasterOption, MasterRow, MasterTabMeta } from '$lib/master/types';
 import type { PaginatedResult } from '$lib/types';
 import { parseTableParams } from '$lib/server/services/paginate';
 import { getMemberId, getMemberInfo } from '$lib/server/member';
 import type { MemberInfo } from '$lib/types/member';
 import { findMasterPage, type MasterDef, type MasterPageDef } from './defs';
-import { insertMaster, listMaster, MasterError, removeMaster, toTabMeta, updateMaster, type MasterValues } from './repository';
+import {
+	getMasterRow,
+	insertMaster,
+	listMaster,
+	lookupOptions,
+	MasterError,
+	removeMaster,
+	toTabMeta,
+	updateMaster,
+	type MasterValues
+} from './repository';
 
 /**
  * load + actions for a simple master page. A route is then two lines:
@@ -25,7 +35,13 @@ function gridOf(page: MasterPageDef, id: string | null): MasterDef {
 }
 
 /** Validates one form post against the master's fields. Returns an error message or the values. */
-function parseValues(def: MasterDef, form: FormData, creating: boolean): MasterValues | string {
+function parseValues(
+	def: MasterDef,
+	form: FormData,
+	creating: boolean,
+	lookups: Record<string, MasterOption[]>,
+	current: MasterRow | null
+): MasterValues | string {
 	const values: MasterValues = {};
 	if (creating && def.key.kind !== 'identity') {
 		const key = String(form.get(def.key.name) ?? '').trim().toUpperCase();
@@ -34,17 +50,28 @@ function parseValues(def: MasterDef, form: FormData, creating: boolean): MasterV
 		values[def.key.name] = key;
 	}
 	for (const f of def.fields) {
+		const options = f.lookup ? (lookups[f.name] ?? []) : f.options;
+		// Not in the create form: the old rule's starting value.
+		if (creating && f.createForm === false) {
+			values[f.name] = f.defaultFirst ? (options?.[0]?.value ?? '') : (f.default ?? (f.type === 'bool' ? false : ''));
+			continue;
+		}
 		const raw = form.get(f.name);
 		if (f.type === 'bool') {
 			values[f.name] = raw === 'true' || raw === 'on';
 			continue;
 		}
 		let v = String(raw ?? '').trim();
+		if (f.type === 'password' && !creating && !v) continue; // blank = keep the stored one
 		if (f.uppercase) v = v.toUpperCase();
 		if (f.required && !v) return `${f.label} wajib diisi.`;
 		if (f.length && v.length > f.length) return `${f.label} maksimal ${f.length} karakter.`;
-		if (f.type === 'select' && v && !f.options?.some((o) => o.value === v)) return `${f.label} tidak valid.`;
-		values[f.name] = v;
+		if (f.type === 'select' && v && !options?.some((o) => o.value === v)) {
+			// An old code the master no longer has may stay as it is.
+			const keep = current ? String(current[f.name] ?? '') : '';
+			if (!(keep && v === keep)) return `${f.label} tidak valid.`;
+		}
+		values[f.name] = f.nullable && v === '' ? null : v;
 	}
 	return values;
 }
@@ -75,15 +102,21 @@ export function masterRoute(path: string): {
 	const load = async ({ url, locals }: ServerLoadEvent): Promise<MasterPageData> => {
 		if (!locals.user) error(401);
 		const memberId = await getMemberId(locals.user.username);
-		const [member, ...results] = await Promise.all([
+		const [member, options, ...results] = await Promise.all([
 			// Mata Uang is global, like the old page, which has no MEMBER strip.
 			page.tabs.some((t) => t.memberColumn) ? getMemberInfo(memberId) : Promise.resolve(null),
+			Promise.all(page.tabs.map((def) => lookupOptions(def, memberId))),
 			...page.tabs.map((def) => listMaster(def, memberId, parseTableParams(url, prefixOf(page, def), 15)))
 		]);
+		const tabMeta = (def: MasterDef, i: number): MasterTabMeta => {
+			const meta = toTabMeta(def);
+			const lookups = (options as Record<string, MasterOption[]>[])[i];
+			return { ...meta, fields: meta.fields.map((f) => (lookups[f.name] ? { ...f, options: lookups[f.name] } : f)) };
+		};
 		return {
 			title: page.title,
 			layout: page.layout ?? 'rows',
-			grids: page.tabs.map((def, i) => ({ tab: toTabMeta(def), prefix: prefixOf(page, def), result: results[i] as PaginatedResult<MasterRow> })),
+			grids: page.tabs.map((def, i) => ({ tab: tabMeta(def, i), prefix: prefixOf(page, def), result: results[i] as PaginatedResult<MasterRow> })),
 			memberId,
 			member: member as MemberInfo | null
 		};
@@ -108,12 +141,17 @@ export function masterRoute(path: string): {
 			const form = await request.formData();
 			const def = gridOf(page, String(form.get('tab') ?? ''));
 			const id = String(form.get('id') ?? '');
-			const values = parseValues(def, form, !id);
+			const memberId = await getMemberId(locals.user.username);
+			const hasLookup = def.fields.some((f) => f.lookup);
+			const [lookups, current] = await Promise.all([
+				hasLookup ? lookupOptions(def, memberId) : Promise.resolve({}),
+				id && hasLookup ? getMasterRow(def, memberId, id) : Promise.resolve(null)
+			]);
+			const values = parseValues(def, form, !id, lookups, current);
 			if (typeof values === 'string') {
 				console.warn(`[master] ${path} [${def.id}] ${id ? 'edit ' + id : 'tambah'} ditolak: ${values}`);
 				return fail(400, { error: values });
 			}
-			const memberId = await getMemberId(locals.user.username);
 			const actor = locals.user.username;
 			return run(async () => {
 				if (!id) return { success: true, focusId: await insertMaster(def, memberId, values, actor) };

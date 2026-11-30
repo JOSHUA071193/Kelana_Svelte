@@ -7,7 +7,8 @@
  * on the server.
  */
 
-export type MasterFieldType = 'text' | 'bool' | 'select';
+/** `password`: form-only input; left blank on edit, the stored value stays. */
+export type MasterFieldType = 'text' | 'bool' | 'select' | 'password';
 
 export interface MasterOption {
 	value: string;
@@ -30,6 +31,10 @@ export interface MasterFieldMeta {
 	grid?: boolean;
 	/** Shown in the form (default true). */
 	form?: boolean;
+	/** false: not in the create form — a new record gets `default` (COT's hidden createForm fields). */
+	createForm?: boolean;
+	/** A select whose first option is the new record's value (COT `select min(...)` defaults). */
+	defaultFirst?: boolean;
 	/** The record's key: editable only when creating. */
 	isKey?: boolean;
 	/** Key left empty on create gets a generated value (shown as a hint). */
