@@ -267,6 +267,28 @@ export async function removeMaster(def: MasterDef, memberId: number, key: string
 		await queryWith(`UPDATE dbo.${q(def.table)} SET ${sets.join(', ')} ${where}`, bound);
 		return true;
 	}
+	// No foreign keys in the old database, so check the referencing tables by hand.
+	if (def.usedBy?.length) {
+		const counts = await queryWith<Record<string, number>>(
+			`SELECT ${def.usedBy
+				.map(
+					(u, i) =>
+						`(SELECT COUNT(*) FROM dbo.${q(u.table)} WHERE ${q(u.column)} = @key${
+							u.global || !def.memberColumn ? '' : ' AND [MemberID] = @memberId'
+						}) AS [u${i}]`
+				)
+				.join(', ')}`,
+			{ key: bound.key, memberId }
+		);
+		const used = def.usedBy
+			.map((u, i) => ({ label: u.label, n: Number(counts[0]?.[`u${i}`] ?? 0) }))
+			.filter((u) => u.n > 0);
+		if (used.length) {
+			throw new MasterError(
+				`${def.key.label} "${key}" masih dipakai ${used.map((u) => `${u.n.toLocaleString('id-ID')} ${u.label}`).join(', ')}, jadi tidak bisa dihapus.`
+			);
+		}
+	}
 	try {
 		await queryWith(`DELETE FROM dbo.${q(def.table)} ${where}`, bound);
 	} catch (err) {

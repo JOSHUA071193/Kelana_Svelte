@@ -219,7 +219,7 @@ export function defaultSort<T>(
  * the two keep their search, sort, filters and page apart in the one URL: `out_page`,
  * `out_search`, `out_f_<columnKey>`. The first grid has none.
  */
-export function parseTableParams(url: URL, prefix = ''): PaginationParams {
+export function parseTableParams(url: URL, prefix = '', defaultPageSize = 20): PaginationParams {
 	const get = (name: string) => url.searchParams.get(prefix + name);
 
 	const filters: Record<string, string> = {};
@@ -232,7 +232,7 @@ export function parseTableParams(url: URL, prefix = ''): PaginationParams {
 
 	return {
 		page: Number(get('page') ?? 1),
-		pageSize: Number(get('pageSize') ?? 20),
+		pageSize: Number(get('pageSize') ?? defaultPageSize),
 		search: get('search') ?? undefined,
 		sortBy: get('sortBy') ?? undefined,
 		sortDir: (get('sortDir') as 'asc' | 'desc' | null) ?? undefined,

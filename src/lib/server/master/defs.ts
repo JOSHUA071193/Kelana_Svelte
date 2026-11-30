@@ -54,11 +54,19 @@ export interface MasterDef {
 	/** Delete sets this column to 0 instead of deleting the row. */
 	activeColumn?: string;
 	orderBy: string;
+	/**
+	 * Tables that point at this key without a foreign key (the old database declares none). A hard
+	 * delete is refused while any of them still uses the key — deleting Divisi CAMPURAN would
+	 * otherwise drop all 771 products out of the Barang grid. Counted within the member.
+	 */
+	usedBy?: { table: string; column: string; label: string; global?: boolean }[];
 }
 
 export interface MasterPageDef {
 	path: string;
 	title: string;
+	/** Several grids: side by side (`flow="NewColumn"` in COT) or stacked (`NewRow`). */
+	layout?: 'columns' | 'rows';
 	tabs: MasterDef[];
 }
 
@@ -93,6 +101,7 @@ function codeName(o: {
 	code: [column: string, label: string, length: number];
 	name: [column: string, label: string, length: number];
 	audit?: MasterAudit;
+	usedBy?: MasterDef['usedBy'];
 }): MasterDef {
 	return {
 		id: o.id,
@@ -103,9 +112,13 @@ function codeName(o: {
 		key: { column: o.code[0], name: 'kode', label: o.code[1], kind: 'manual', length: o.code[2] },
 		fields: [text('nama', o.name[0], o.name[1], o.name[2])],
 		audit: o.audit ?? AUDIT_FULL,
-		orderBy: `[${o.code[0]}]`
+		orderBy: `[${o.code[0]}]`,
+		usedBy: o.usedBy
 	};
 }
+
+/** A customer attribute (segment, tipe, group, area, tipe harga) is used by mCustomer. */
+const customerCol = (column: string) => [{ table: 'mCustomer', column, label: 'customer' }];
 
 const TIPE_GUDANG: MasterOption[] = [
 	{ value: 'BAIK-BJ', label: 'BAIK - BARANG JADI' },
@@ -208,6 +221,8 @@ export const MASTER_PAGES: MasterPageDef[] = [
 	{
 		path: '/sales/master/group-barang',
 		title: 'Group Barang & Divisi',
+		// mGroupBarang0: DIVISI (NewRow) with GROUP BARANG beside it (NewColumn).
+		layout: 'columns',
 		tabs: [
 			codeName({
 				id: 'divisi',
@@ -216,7 +231,15 @@ export const MASTER_PAGES: MasterPageDef[] = [
 				table: 'mDivisi',
 				code: ['DivisiID', 'Divisi ID', 25],
 				name: ['NamaDivisi', 'Nama Divisi', 100],
-				audit: AUDIT_EDIT
+				audit: AUDIT_EDIT,
+				usedBy: [
+					{ table: 'mProduk', column: 'DivisiID', label: 'barang' },
+					{ table: 'mSalesman', column: 'DivisiID', label: 'salesman' },
+					{ table: 'tSalesOrder1', column: 'DivisiID', label: 'Sales Order' },
+					{ table: 'tPurchaseOrder1', column: 'DivisiID', label: 'Purchase Order' },
+					{ table: 'tSJ1', column: 'DivisiID', label: 'Surat Jalan' },
+					{ table: 'tStok1', column: 'DivisiID', label: 'transaksi stok' }
+				]
 			}),
 			{
 				id: 'group',
@@ -227,7 +250,8 @@ export const MASTER_PAGES: MasterPageDef[] = [
 				key: { column: 'ProdukGroup', name: 'kode', label: 'Produk Group', kind: 'manual', length: 50 },
 				fields: [],
 				audit: { createUser: 'UserCreate', createDate: 'DateCreate', editUser: 'UserUpdate', editDate: 'DateUpdate' },
-				orderBy: '[ProdukGroup]'
+				orderBy: '[ProdukGroup]',
+				usedBy: [{ table: 'mProduk', column: 'ProdukGroup', label: 'barang' }]
 			}
 		]
 	},
@@ -261,25 +285,30 @@ export const MASTER_PAGES: MasterPageDef[] = [
 				cot: 'mTipeHarga1',
 				table: 'mTipeHarga',
 				code: ['TipeHarga', 'Tipe Harga', 1],
-				name: ['NamaTipeHarga', 'Nama Tipe Harga', 50]
+				name: ['NamaTipeHarga', 'Nama Tipe Harga', 50],
+				usedBy: customerCol('TipeHarga')
 			})
 		]
 	},
 	{
 		path: '/sales/master/segment',
 		title: 'Segment, Tipe & Group',
+		// mSegment0 stacks GROUP, TIPE, SEGMENT (each NewRow), in that order.
+		layout: 'rows',
 		tabs: [
-			codeName({ id: 'segment', title: 'Segment', cot: 'mSegment1', table: 'mCustSegment', code: ['CustSegment', 'Segment Customer', 25], name: ['NamaCustSegment', 'Nama Segment', 100] }),
-			codeName({ id: 'tipe', title: 'Tipe', cot: 'mTipe1', table: 'mCustTipe', code: ['CustTipe', 'Tipe Customer', 25], name: ['NamaCustTipe', 'Nama Tipe', 100] }),
-			codeName({ id: 'group', title: 'Group', cot: 'mGroup1', table: 'mCustGroup', code: ['CustGroup', 'Group ID', 25], name: ['NamaCustGroup', 'Nama Group', 100] })
+			codeName({ id: 'group', title: 'Group', cot: 'mGroup1', table: 'mCustGroup', code: ['CustGroup', 'Group ID', 25], name: ['NamaCustGroup', 'Nama Group', 100], usedBy: customerCol('CustGroup') }),
+			codeName({ id: 'tipe', title: 'Tipe', cot: 'mTipe1', table: 'mCustTipe', code: ['CustTipe', 'Tipe Customer', 25], name: ['NamaCustTipe', 'Nama Tipe', 100], usedBy: customerCol('CustTipe') }),
+			codeName({ id: 'segment', title: 'Segment', cot: 'mSegment1', table: 'mCustSegment', code: ['CustSegment', 'Segment Customer', 25], name: ['NamaCustSegment', 'Nama Segment', 100], usedBy: customerCol('CustSegment') })
 		]
 	},
 	{
 		path: '/sales/master/area',
 		title: 'Area Penjualan & Pengiriman',
+		// mAreaPenjualan0: AREA PENJUALAN (NewRow) with AREA PENGIRIMAN beside it (NewColumn).
+		layout: 'columns',
 		tabs: [
-			codeName({ id: 'sales', title: 'Area Penjualan', cot: 'mAreaPenjualan1', table: 'mAreaSales', code: ['AreaSales', 'Area Sales', 25], name: ['NamaAreaSales', 'Nama Area Sales', 100] }),
-			codeName({ id: 'kirim', title: 'Area Pengiriman', cot: 'mAreaPengiriman1', table: 'mAreaKirim', code: ['AreaKirim', 'Area Kirim', 25], name: ['NamaAreaKirim', 'Nama Area Kirim', 100] })
+			codeName({ id: 'sales', title: 'Area Penjualan', cot: 'mAreaPenjualan1', table: 'mAreaSales', code: ['AreaSales', 'Area Sales', 25], name: ['NamaAreaSales', 'Nama Area Sales', 100], usedBy: customerCol('AreaSales') }),
+			codeName({ id: 'kirim', title: 'Area Pengiriman', cot: 'mAreaPengiriman1', table: 'mAreaKirim', code: ['AreaKirim', 'Area Kirim', 25], name: ['NamaAreaKirim', 'Nama Area Kirim', 100], usedBy: customerCol('AreaKirim') })
 		]
 	},
 
@@ -301,7 +330,15 @@ export const MASTER_PAGES: MasterPageDef[] = [
 					{ name: 'default', column: 'DefaultCurrency', label: 'Default', type: 'bool', default: false }
 				],
 				audit: {},
-				orderBy: '[DefaultCurrency] DESC, [CurrID]'
+				orderBy: '[DefaultCurrency] DESC, [CurrID]',
+				// mCurrency is global, so its users are counted across all members.
+				usedBy: [
+					{ table: 'mProduk', column: 'CurrID', label: 'barang', global: true },
+					{ table: 'tSalesOrder1', column: 'CurrID', label: 'Sales Order', global: true },
+					{ table: 'tPurchaseOrder1', column: 'CurrID', label: 'Purchase Order', global: true },
+					{ table: 'tAR_TRANS', column: 'CurrID', label: 'transaksi AR', global: true },
+					{ table: 'tAP_TRANS', column: 'CurrID', label: 'transaksi AP', global: true }
+				]
 			}
 		]
 	}

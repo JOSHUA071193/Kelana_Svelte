@@ -1,24 +1,12 @@
+import { error } from '@sveltejs/kit';
+import { getMemberId, getMemberInfo } from '$lib/server/member';
+import { getDashboard } from '$lib/server/repositories/dashboard';
 import type { PageServerLoad } from './$types';
-import type { SalesOrder } from '$lib/types';
 
-/**
- * Dashboard summary.
- *
- * The mock data layer has been removed; these figures will be recomputed from
- * SQL once the Produk / Customer / Supplier / SO / PO repositories exist. Until
- * then the dashboard renders zeros and an empty "Sales Order Terbaru" table.
- */
-export const load: PageServerLoad = async () => {
-	return {
-		stats: {
-			totalProducts: 0,
-			totalCustomers: 0,
-			totalSuppliers: 0,
-			lowStockCount: 0,
-			openSalesOrders: 0,
-			openPurchaseOrders: 0,
-			totalSalesValue: 0
-		},
-		recentSalesOrders: [] as SalesOrder[]
-	};
+/** Dashboard — sales, delivery and purchasing at a glance for the user's Member. */
+export const load: PageServerLoad = async ({ locals }) => {
+	if (!locals.user) error(401);
+	const memberId = await getMemberId(locals.user.username);
+	const [dashboard, member] = await Promise.all([getDashboard(memberId), getMemberInfo(memberId)]);
+	return { dashboard, member, memberId };
 };

@@ -2,7 +2,8 @@ import { error, fail, type Actions, type ServerLoadEvent } from '@sveltejs/kit';
 import type { MasterRow, MasterTabMeta } from '$lib/master/types';
 import type { PaginatedResult } from '$lib/types';
 import { parseTableParams } from '$lib/server/services/paginate';
-import { getMemberId } from '$lib/server/member';
+import { getMemberId, getMemberInfo } from '$lib/server/member';
+import type { MemberInfo } from '$lib/types/member';
 import { findMasterPage, type MasterDef, type MasterPageDef } from './defs';
 import { insertMaster, listMaster, MasterError, removeMaster, toTabMeta, updateMaster, type MasterValues } from './repository';
 
@@ -10,9 +11,16 @@ import { insertMaster, listMaster, MasterError, removeMaster, toTabMeta, updateM
  * load + actions for a simple master page. A route is then two lines:
  *
  *   export const { load, actions } = masterRoute('/inventory/master/gudang');
+ *
+ * A page with several tables shows them all at once, laid out like the old page (side by side
+ * or stacked). Each grid keeps its search/sort/page in the URL under its own prefix
+ * (`divisi_page`, `group_search`, …), and every form post names its grid in a `tab` field.
  */
 
-function tabOf(page: MasterPageDef, id: string | null): MasterDef {
+/** The URL prefix of a grid: none when it's the page's only one. */
+const prefixOf = (page: MasterPageDef, def: MasterDef) => (page.tabs.length > 1 ? `${def.id}_` : '');
+
+function gridOf(page: MasterPageDef, id: string | null): MasterDef {
 	return page.tabs.find((t) => t.id === id) ?? page.tabs[0];
 }
 
@@ -41,12 +49,20 @@ function parseValues(def: MasterDef, form: FormData, creating: boolean): MasterV
 	return values;
 }
 
+export interface MasterGridData {
+	tab: MasterTabMeta;
+	/** URL parameter prefix for this grid's DataTable. */
+	prefix: string;
+	result: PaginatedResult<MasterRow>;
+}
+
 export interface MasterPageData {
 	title: string;
-	tabs: { id: string; title: string }[];
-	tab: MasterTabMeta;
+	/** How several grids sit on the page (one grid ignores it). */
+	layout: 'columns' | 'rows';
+	grids: MasterGridData[];
 	memberId: number;
-	result: PaginatedResult<MasterRow>;
+	member: MemberInfo | null;
 }
 
 export function masterRoute(path: string): {
@@ -58,14 +74,18 @@ export function masterRoute(path: string): {
 
 	const load = async ({ url, locals }: ServerLoadEvent): Promise<MasterPageData> => {
 		if (!locals.user) error(401);
-		const def = tabOf(page, url.searchParams.get('tab'));
 		const memberId = await getMemberId(locals.user.username);
+		const [member, ...results] = await Promise.all([
+			// Mata Uang is global, like the old page, which has no MEMBER strip.
+			page.tabs.some((t) => t.memberColumn) ? getMemberInfo(memberId) : Promise.resolve(null),
+			...page.tabs.map((def) => listMaster(def, memberId, parseTableParams(url, prefixOf(page, def), 15)))
+		]);
 		return {
 			title: page.title,
-			tabs: page.tabs.map((t) => ({ id: t.id, title: t.title })),
-			tab: toTabMeta(def),
+			layout: page.layout ?? 'rows',
+			grids: page.tabs.map((def, i) => ({ tab: toTabMeta(def), prefix: prefixOf(page, def), result: results[i] as PaginatedResult<MasterRow> })),
 			memberId,
-			result: await listMaster(def, memberId, parseTableParams(url))
+			member: member as MemberInfo | null
 		};
 	};
 
@@ -73,20 +93,26 @@ export function masterRoute(path: string): {
 		try {
 			return await work();
 		} catch (err) {
-			if (err instanceof MasterError) return fail(400, { error: err.message });
+			if (err instanceof MasterError) {
+				console.warn(`[master] ${path} ditolak: ${err.message}`);
+				return fail(400, { error: err.message });
+			}
 			console.error('[master]', err);
 			return fail(500, { error: 'Gagal menyimpan ke database.' });
 		}
 	};
 
 	const actions: Actions = {
-		save: async ({ request, url, locals }) => {
+		save: async ({ request, locals }) => {
 			if (!locals.user) error(401);
-			const def = tabOf(page, url.searchParams.get('tab'));
 			const form = await request.formData();
+			const def = gridOf(page, String(form.get('tab') ?? ''));
 			const id = String(form.get('id') ?? '');
 			const values = parseValues(def, form, !id);
-			if (typeof values === 'string') return fail(400, { error: values });
+			if (typeof values === 'string') {
+				console.warn(`[master] ${path} [${def.id}] ${id ? 'edit ' + id : 'tambah'} ditolak: ${values}`);
+				return fail(400, { error: values });
+			}
 			const memberId = await getMemberId(locals.user.username);
 			const actor = locals.user.username;
 			return run(async () => {
@@ -95,10 +121,11 @@ export function masterRoute(path: string): {
 				return { success: true, focusId: id };
 			});
 		},
-		remove: async ({ request, url, locals }) => {
+		remove: async ({ request, locals }) => {
 			if (!locals.user) error(401);
-			const def = tabOf(page, url.searchParams.get('tab'));
-			const id = String((await request.formData()).get('id') ?? '');
+			const form = await request.formData();
+			const def = gridOf(page, String(form.get('tab') ?? ''));
+			const id = String(form.get('id') ?? '');
 			if (!id) return fail(400, { error: 'Data tidak valid.' });
 			const memberId = await getMemberId(locals.user.username);
 			return run(async () => {

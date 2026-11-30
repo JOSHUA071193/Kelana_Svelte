@@ -51,8 +51,27 @@ komponen (`$lib/components/master/master-page.svelte`). Menambah master baru = t
 di `MASTER_PAGES` + route dua baris (`masterRoute('/path')`).
 
 Data dibatasi ke Member user (`aspnet_Users.MemberID`), sama seperti `UserLogin_Member` di COT.
+Halaman dengan beberapa tabel menampilkan semuanya sekaligus seperti COT (`layout: 'columns'`
+berdampingan / `'rows'` bertumpuk); tiap grid punya prefix URL sendiri (`divisi_page`, …).
 
-Belum: Barang, Customer, Supplier, Salesman, Link Salesman, Kredit Limit, MasterList
+DB lama tidak punya foreign key, jadi hapus permanen dijaga `usedBy` di definisi: kode yang
+masih dipakai tabel lain ditolak (mis. Divisi CAMPURAN dipakai 771 barang, 90 SO, …). COT
+sendiri mengizinkan hapus itu — dan barangnya akan hilang dari grid Barang.
+
+**Barang** (`mProduk`, TipeBarang BJ) punya modul sendiri (`repositories/barang.ts`,
+`barang-route.ts`, `$lib/components/barang`): satu tabel untuk tiga menu, seperti `mBarang0` di
+COT — Purchase (lengkap, termasuk harga beli), Sales (tanpa harga beli; tidak dikirim ke
+browser), Inventory (tanpa tambah, hanya Barcode & Keterangan). Harga Jual PPN = List Price ×
+(1 + `mMember.PPN`/100) bila Kena PPN, dihitung di server. Tidak ada hapus — dinonaktifkan,
+karena barang dirujuk SO/SJ/PO/stok.
+
+**Customer** (`mCustomer`, Sales › Customer, COT `mCustomerSales0`): modul sendiri
+(`repositories/customers.ts`, `customer-route.ts`, `$lib/components/customer`). Form 6 bagian
+seperti COT, ID otomatis `CUST0`+nomor, isian awal sesuai aturan `New` COT, email huruf kecil.
+Hapus = nonaktifkan. Klik baris → Kontak Person, Kredit Limit per Prinsipal dan Log (baru tampil,
+belum bisa diubah). Belum: aksi "Pindah Salesman", foto aktivitas mobile, dan AR › Daftar Customer.
+
+Belum: Supplier, Salesman, Link Salesman, Kredit Limit, MasterList
 Customer-Salesman, Rencana Kunjungan, Daftar Perkiraan, dan grid "harga per prinsipal" di Tipe Harga.
 
 Inti yang sudah jalan: login, sidebar menu dari DB + hak akses per user, Manajemen User,

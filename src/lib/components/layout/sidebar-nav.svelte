@@ -8,6 +8,7 @@
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import XIcon from '@lucide/svelte/icons/x';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
 
 	let {
 		menu,
@@ -52,6 +53,13 @@
 	});
 
 	let isSearching = $derived(search.trim().length > 0);
+
+	/**
+	 * Dashboard isn't a Sub Modul (every user may open it — hooks.server.ts lets /dashboard through
+	 * without a permission check), so it is a fixed link above the catalog rather than a menu row.
+	 */
+	const showDashboard = $derived(!isSearching || 'dashboard'.includes(search.trim().toLowerCase()));
+	const dashboardActive = $derived(page.url.pathname === '/dashboard');
 
 	/** Menu items for a module split into { 0: [...ungrouped], 1: [...Master], 2: [...Transaksi], 3: [...Report] }. */
 	function groupByLevel(group: ModuleGroup) {
@@ -124,7 +132,24 @@
 {/if}
 
 <nav class="flex flex-col gap-2.5 py-2">
-	{#if filteredMenu.length === 0}
+	{#if showDashboard}
+		<a
+			href="/dashboard"
+			title="Dashboard"
+			onclick={handleNavigate}
+			class={cn(
+				'flex items-center rounded-md text-[13px] font-medium transition-colors',
+				collapsed ? 'justify-center py-2' : 'gap-2 px-2 py-1.5',
+				dashboardActive
+					? 'bg-sidebar-accent text-sidebar-accent-foreground'
+					: 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+			)}
+		>
+			<LayoutDashboard class={collapsed ? 'size-4.5' : 'size-4 shrink-0'} />
+			<span class={collapsed ? 'sr-only' : 'truncate'}>Dashboard</span>
+		</a>
+	{/if}
+	{#if filteredMenu.length === 0 && !showDashboard}
 		<p class="px-3 py-6 text-center text-sm text-sidebar-foreground/50">Menu tidak ditemukan.</p>
 	{/if}
 	{#each filteredMenu as group (group.key)}

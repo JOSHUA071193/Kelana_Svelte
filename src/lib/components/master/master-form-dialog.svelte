@@ -16,10 +16,13 @@
 	let {
 		open = $bindable(false),
 		tab,
+		prefix = '',
 		item
 	}: {
 		open?: boolean;
 		tab: MasterTabMeta;
+		/** The grid's URL parameter prefix, so the saved row is focused in the right grid. */
+		prefix?: string;
 		/** null = create. */
 		item: MasterRow | null;
 	} = $props();
@@ -41,7 +44,6 @@
 		values = next;
 	});
 
-	const action = $derived(`?/save${pageState.url.searchParams.get('tab') ? `&tab=${pageState.url.searchParams.get('tab')}` : ''}`);
 </script>
 
 <Dialog.Root bind:open>
@@ -53,7 +55,7 @@
 
 		<form
 			method="POST"
-			{action}
+			action="?/save"
 			use:enterToNext
 			use:enhance={() => {
 				loading = true;
@@ -65,8 +67,8 @@
 						const focusId = (result.data as { focusId?: string })?.focusId;
 						if (focusId) {
 							const url = new URL(pageState.url);
-							url.searchParams.delete('page');
-							url.searchParams.set('focus', focusId);
+							url.searchParams.delete(`${prefix}page`);
+							url.searchParams.set(`${prefix}focus`, focusId);
 							await goto(url, { keepFocus: true, noScroll: true, invalidateAll: true });
 						} else {
 							await invalidateAll();
@@ -79,6 +81,7 @@
 			}}
 			class="grid gap-4"
 		>
+			<input type="hidden" name="tab" value={tab.id} />
 			<input type="hidden" name="id" value={item?.id ?? ''} />
 
 			{#each formFields as f (f.name)}
