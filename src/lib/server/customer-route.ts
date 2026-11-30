@@ -4,12 +4,21 @@ import { getMemberId, getMemberInfo } from '$lib/server/member';
 import {
 	customerExists,
 	deactivateCustomer,
+	deactivateKontak,
+	deleteLog,
 	getCustomerDetail,
 	getCustomerLookups,
+	getSalesmanOptions,
 	insertCustomer,
+	insertKontak,
+	insertLog,
 	listCustomers,
+	moveSalesman,
 	nextCustomerId,
 	updateCustomer,
+	updateKontak,
+	updateKreditLimit,
+	updateLog,
 	type CustomerField,
 	type CustomerValues
 } from '$lib/server/repositories/customers';
@@ -25,6 +34,10 @@ export interface CustomerPageData {
 	result: PaginatedResult<Customer>;
 	/** The customer picked in the grid (`?cust=`), with its details. */
 	detail: CustomerDetail | null;
+	/** Choices of the "Pindah Salesman" dialog. */
+	salesmen: Option[];
+	/** Log lines may be deleted by Administrators only, as in the old controller. */
+	canDeleteLog: boolean;
 }
 
 type TextRule = { max: number; required?: boolean; case?: 'upper' | 'lower'; fallback?: string };
@@ -135,14 +148,46 @@ export function customerRoute(): { load: (event: ServerLoadEvent) => Promise<Cus
 		if (!locals.user) error(401);
 		const memberId = await getMemberId(locals.user.username);
 		const cust = url.searchParams.get('cust');
-		const [member, lookups, result, detail] = await Promise.all([
+		const [member, lookups, result, detail, salesmen] = await Promise.all([
 			getMemberInfo(memberId),
 			getCustomerLookups(memberId),
 			listCustomers(memberId, parseTableParams(url, '', 15)),
-			cust ? getCustomerDetail(memberId, cust) : Promise.resolve(null)
+			cust ? getCustomerDetail(memberId, cust) : Promise.resolve(null),
+			cust ? getSalesmanOptions(memberId) : Promise.resolve([])
 		]);
-		return { memberId, member, lookups, result, detail };
+		return { memberId, member, lookups, result, detail, salesmen, canDeleteLog: locals.user.isAdmin };
 	};
+
+	/**
+	 * Shared start of every detail action: the signed-in user's member, the posted customer (which
+	 * must belong to it), the form and the posted line id.
+	 */
+	async function detailContext(request: Request, locals: App.Locals) {
+		if (!locals.user) error(401);
+		const form = await request.formData();
+		const memberId = await getMemberId(locals.user.username);
+		const customerId = String(form.get('customerId') ?? '').trim();
+		const ok = customerId !== '' && (await customerExists(memberId, customerId));
+		const lineId = Number(form.get('lineId') ?? '');
+		const str = (n: string) => String(form.get(n) ?? '').trim();
+		return { form, memberId, customerId, ok, lineId: Number.isSafeInteger(lineId) && lineId > 0 ? lineId : 0, str, actor: locals.user.username };
+	}
+
+	/** Runs a detail write and turns its outcome into the action result. */
+	async function run(tag: string, work: () => Promise<boolean | void>) {
+		try {
+			if ((await work()) === false) return fail(404, { error: 'Data tidak ditemukan.' });
+			return { success: true };
+		} catch (err) {
+			console.error(`[customer ${tag}]`, err);
+			return fail(500, { error: 'Gagal menyimpan ke database.' });
+		}
+	}
+
+	function rejected(tag: string, message: string) {
+		console.warn(`[customer ${tag}] ditolak: ${message}`);
+		return fail(400, { error: message });
+	}
 
 	const actions: Actions = {
 		save: async ({ request, locals }) => {
@@ -188,6 +233,71 @@ export function customerRoute(): { load: (event: ServerLoadEvent) => Promise<Cus
 				console.error('[customer]', err);
 				return fail(500, { error: 'Gagal menyimpan ke database.' });
 			}
+		},
+
+		/** Kontak Person (mCustomerSales3): add / edit; names and jabatan upper-case. */
+		kontakSave: async ({ request, locals }) => {
+			const c = await detailContext(request, locals);
+			if (!c.ok) return fail(404, { error: 'Customer tidak ditemukan.' });
+			const v = {
+				kontakPerson: c.str('kontakPerson').toUpperCase(),
+				phone: c.str('phone'),
+				jabatan: c.str('jabatan').toUpperCase(),
+				email: c.str('email')
+			};
+			if (!v.kontakPerson) return rejected('kontak', 'Kontak Person wajib diisi.');
+			if (!v.phone) return rejected('kontak', 'No. Telp wajib diisi.');
+			if (v.kontakPerson.length > 150) return rejected('kontak', 'Kontak Person maksimal 150 karakter.');
+			if (v.phone.length > 25) return rejected('kontak', 'No. Telp maksimal 25 karakter.');
+			if (v.jabatan.length > 50) return rejected('kontak', 'Jabatan maksimal 50 karakter.');
+			if (v.email.length > 150) return rejected('kontak', 'Email maksimal 150 karakter.');
+			return run('kontak', () =>
+				c.lineId ? updateKontak(c.memberId, c.customerId, c.lineId, v, c.actor) : insertKontak(c.memberId, c.customerId, v, c.actor)
+			);
+		},
+		kontakOff: async ({ request, locals }) => {
+			const c = await detailContext(request, locals);
+			if (!c.ok || !c.lineId) return fail(404, { error: 'Data tidak ditemukan.' });
+			return run('kontak', () => deactivateKontak(c.memberId, c.customerId, c.lineId, c.actor));
+		},
+
+		/** Kredit Limit per Prinsipal (mCustomerSales2): only the amount is editable. */
+		limitSave: async ({ request, locals }) => {
+			const c = await detailContext(request, locals);
+			if (!c.ok || !c.lineId) return fail(404, { error: 'Data tidak ditemukan.' });
+			const raw = c.str('kreditLimit');
+			const amount = raw === '' ? NaN : Number(raw);
+			if (!Number.isFinite(amount) || amount < 0) return rejected('limit', 'Kredit Limit wajib diisi, 0 atau lebih.');
+			if (amount > 999_999_999_999_999) return rejected('limit', 'Kredit Limit terlalu besar.');
+			return run('limit', () => updateKreditLimit(c.memberId, c.customerId, c.lineId, amount, c.actor));
+		},
+
+		/** Log Customer (mCustomerSales4): add / edit; delete for Administrators. */
+		logSave: async ({ request, locals }) => {
+			const c = await detailContext(request, locals);
+			if (!c.ok) return fail(404, { error: 'Customer tidak ditemukan.' });
+			const text = c.str('keterangan');
+			if (!text) return rejected('log', 'Log Customer wajib diisi.');
+			if (text.length > 2000) return rejected('log', 'Log Customer maksimal 2000 karakter.');
+			return run('log', () =>
+				c.lineId ? updateLog(c.memberId, c.customerId, c.lineId, text, c.actor) : insertLog(c.memberId, c.customerId, text, c.actor)
+			);
+		},
+		logDelete: async ({ request, locals }) => {
+			const c = await detailContext(request, locals);
+			if (!locals.user?.isAdmin) return fail(403, { error: 'Hanya Administrator yang bisa menghapus log.' });
+			if (!c.ok || !c.lineId) return fail(404, { error: 'Data tidak ditemukan.' });
+			return run('log', () => deleteLog(c.memberId, c.customerId, c.lineId));
+		},
+
+		/** "PINDAH SALESMAN": the old dialog's list only (active salesmen without a login). */
+		moveSalesman: async ({ request, locals }) => {
+			const c = await detailContext(request, locals);
+			if (!c.ok) return fail(404, { error: 'Customer tidak ditemukan.' });
+			const salesmanId = c.str('salesmanId');
+			const options = await getSalesmanOptions(c.memberId);
+			if (!options.some((o) => o.value === salesmanId)) return rejected('salesman', 'Salesman wajib dipilih dari daftar.');
+			return run('salesman', () => moveSalesman(c.memberId, c.customerId, salesmanId, c.actor));
 		}
 	};
 

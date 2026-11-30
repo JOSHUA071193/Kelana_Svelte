@@ -58,10 +58,13 @@ export interface CustomerLookups {
 	tipeHarga: Option[];
 }
 
-/** Details of the selected customer, shown under the grid (read-only for now). */
+/** Details of the selected customer, shown under the grid. */
 export interface CustomerDetail {
 	customerId: string;
 	customerName: string;
+	/** Its row in mCustomerBySalesman, '' if none. */
+	salesmanId: string;
+	namaSalesman: string;
 	kontak: { id: string; kontakPerson: string; phone: string; jabatan: string; email: string; aktif: boolean }[];
 	kreditLimit: { id: string; prinsipalId: string; namaPrinsipal: string; kreditLimit: number }[];
 	log: { id: string; keterangan: string; userCreate: string; dateCreate: string; userEdit: string; dateEdit: string }[];

@@ -68,8 +68,9 @@ karena barang dirujuk SO/SJ/PO/stok.
 **Customer** (`mCustomer`, Sales › Customer, COT `mCustomerSales0`): modul sendiri
 (`repositories/customers.ts`, `customer-route.ts`, `$lib/components/customer`). Form 6 bagian
 seperti COT, ID otomatis `CUST0`+nomor, isian awal sesuai aturan `New` COT, email huruf kecil.
-Hapus = nonaktifkan. Klik baris → Kontak Person, Kredit Limit per Prinsipal dan Log (baru tampil,
-belum bisa diubah). Belum: aksi "Pindah Salesman", foto aktivitas mobile, dan AR › Daftar Customer.
+Hapus = nonaktifkan. Klik baris → Kontak Person (tambah/edit/non aktif), Kredit Limit per Prinsipal (edit
+nominal), Log (tambah/edit; hapus khusus admin) dan "Pindah Salesman" (customer tanpa salesman
+ikut dibuatkan barisnya). Belum: foto aktivitas mobile dan AR › Daftar Customer.
 
 Belum: Supplier, Salesman, Link Salesman, Kredit Limit, MasterList
 Customer-Salesman, Rencana Kunjungan, Daftar Perkiraan, dan grid "harga per prinsipal" di Tipe Harga.

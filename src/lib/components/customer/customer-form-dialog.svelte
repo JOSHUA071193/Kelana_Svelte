@@ -121,7 +121,6 @@
 						url.searchParams.delete('page');
 						if (focusId) {
 							url.searchParams.set('focus', focusId);
-							url.searchParams.set('cust', focusId);
 						}
 						await goto(url, { keepFocus: true, noScroll: true, invalidateAll: true });
 					} else if (result.type === 'failure') {

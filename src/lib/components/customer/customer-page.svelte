@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page as pageState } from '$app/state';
@@ -14,8 +15,12 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import Pencil from '@lucide/svelte/icons/pencil';
 	import Ban from '@lucide/svelte/icons/ban';
-	import { formatDate, formatNumber } from '$lib/format';
+	import Eye from '@lucide/svelte/icons/eye';
+	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import { formatNumber } from '$lib/format';
 	import CustomerFormDialog from './customer-form-dialog.svelte';
+	import CustomerDetail from './customer-detail.svelte';
 	import type { Customer } from '$lib/types/customer';
 	import type { CustomerPageData } from '$lib/server/customer-route';
 
@@ -49,19 +54,42 @@
 	let removeLoading = $state(false);
 	let removeForm = $state<HTMLFormElement>();
 
-	const selectedId = $derived(pageState.url.searchParams.get('cust'));
+	/** The highlighted row; the one being viewed stays highlighted too. */
+	let picked = $state<string | null>(null);
 
-	/** Picking a row loads its details under the grid, like the old page's child grids. */
-	function select(item: Customer) {
+	/*
+	 * "View": the customer's Kontak Person / Kredit Limit / Log in a popup. `?cust=` makes the
+	 * server load them (and keeps them fresh after each save); closing drops it again.
+	 */
+	// Opens only from the row menu; a leftover `?cust=` (reload, back button) is dropped on arrival.
+	let viewOpen = $state(false);
+	onMount(() => {
+		if (pageState.url.searchParams.has('cust')) setCust(null);
+	});
+	let viewLoading = $state(false);
+
+	function setCust(id: string | null) {
 		const url = new URL(pageState.url);
-		url.searchParams.set('cust', item.id);
-		goto(url, { keepFocus: true, noScroll: true, replaceState: true });
+		if (id) url.searchParams.set('cust', id);
+		else url.searchParams.delete('cust');
+		return goto(url, { keepFocus: true, noScroll: true, replaceState: true });
+	}
+	async function openView(item: Customer) {
+		picked = item.id;
+		viewOpen = true;
+		if (data.detail?.customerId === item.id) return;
+		viewLoading = true;
+		await setCust(item.id);
+		viewLoading = false;
+	}
+	function onViewChange(open: boolean) {
+		if (!open && pageState.url.searchParams.has('cust')) setCust(null);
 	}
 	function openEdit(item: Customer) {
 		editing = item;
+		picked = item.id;
 		formOpen = true;
 	}
-	let detailTab = $state<'kontak' | 'limit' | 'log'>('kontak');
 </script>
 
 <svelte:head>
@@ -110,9 +138,9 @@
 					{#snippet child({ props })}
 						<TableRow
 							{...props}
-							onclick={() => select(item)}
+							onclick={() => (picked = item.id)}
 							ondblclick={() => openEdit(item)}
-							data-state={selectedId === item.id ? 'selected' : undefined}
+							data-state={picked === item.id ? 'selected' : undefined}
 							class="cursor-default"
 						>
 							<TableCell class="font-medium">{item.id}</TableCell>
@@ -129,6 +157,10 @@
 					{/snippet}
 				</ContextMenu.Trigger>
 				<ContextMenu.Content>
+					<ContextMenu.Item onSelect={() => openView(item)}>
+						<Eye />
+						View
+					</ContextMenu.Item>
 					<ContextMenu.Item onSelect={() => openEdit(item)}>
 						<Pencil />
 						Edit
@@ -151,79 +183,27 @@
 	</DataTable>
 </div>
 
-<section class="mt-6">
-	{#if data.detail}
-		{@const d = data.detail}
-		<h2 class="mb-2 text-sm font-semibold tracking-wide uppercase">
-			{d.customerId} — {d.customerName}
-		</h2>
-		<nav class="flex gap-1 border-b">
-			{#each [['kontak', `Kontak Person (${d.kontak.length})`], ['limit', `Kredit Limit per Prinsipal (${d.kreditLimit.length})`], ['log', `Log Customer (${d.log.length})`]] as [key, label] (key)}
-				<button
-					type="button"
-					onclick={() => (detailTab = key as typeof detailTab)}
-					class={[
-						'-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors',
-						detailTab === key ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'
-					]}
-				>
-					{label}
-				</button>
-			{/each}
-		</nav>
-		<div class="overflow-x-auto">
-			<table class="w-full text-sm">
-				{#if detailTab === 'kontak'}
-					<thead><tr class="border-b text-left text-muted-foreground">
-						<th class="px-3 py-2 font-medium">Kontak Person</th><th class="px-3 py-2 font-medium">No. Telp</th>
-						<th class="px-3 py-2 font-medium">Jabatan</th><th class="px-3 py-2 font-medium">Email</th>
-						<th class="px-3 py-2 text-center font-medium">Aktif</th>
-					</tr></thead>
-					<tbody>
-						{#each d.kontak as k (k.id)}
-							<tr class="border-b last:border-0"><td class="px-3 py-2">{k.kontakPerson}</td><td class="px-3 py-2">{k.phone}</td>
-								<td class="px-3 py-2">{k.jabatan}</td><td class="px-3 py-2">{k.email}</td>
-								<td class="px-3 py-2 text-center"><Checkbox checked={k.aktif} disabled /></td></tr>
-						{:else}
-							<tr><td colspan="5" class="px-3 py-6 text-center text-muted-foreground">Belum ada kontak person.</td></tr>
-						{/each}
-					</tbody>
-				{:else if detailTab === 'limit'}
-					<thead><tr class="border-b text-left text-muted-foreground">
-						<th class="px-3 py-2 font-medium">Prinsipal</th><th class="px-3 py-2 font-medium">Nama Prinsipal</th>
-						<th class="px-3 py-2 text-right font-medium">Kredit Limit</th>
-					</tr></thead>
-					<tbody>
-						{#each d.kreditLimit as l (l.id)}
-							<tr class="border-b last:border-0"><td class="px-3 py-2">{l.prinsipalId}</td><td class="px-3 py-2">{l.namaPrinsipal}</td>
-								<td class="px-3 py-2 text-right tabular-nums">{formatNumber(l.kreditLimit)}</td></tr>
-						{:else}
-							<tr><td colspan="3" class="px-3 py-6 text-center text-muted-foreground">Belum ada kredit limit.</td></tr>
-						{/each}
-					</tbody>
-				{:else}
-					<thead><tr class="border-b text-left text-muted-foreground">
-						<th class="px-3 py-2 font-medium">Log</th><th class="px-3 py-2 font-medium">User Input</th>
-						<th class="px-3 py-2 font-medium">Tgl Input</th><th class="px-3 py-2 font-medium">User Edit</th><th class="px-3 py-2 font-medium">Tgl Edit</th>
-					</tr></thead>
-					<tbody>
-						{#each d.log as g (g.id)}
-							<tr class="border-b align-top last:border-0"><td class="px-3 py-2 whitespace-pre-line">{g.keterangan}</td><td class="px-3 py-2">{g.userCreate}</td>
-								<td class="px-3 py-2 whitespace-nowrap">{g.dateCreate ? formatDate(g.dateCreate) : '-'}</td><td class="px-3 py-2">{g.userEdit}</td>
-								<td class="px-3 py-2 whitespace-nowrap">{g.dateEdit ? formatDate(g.dateEdit) : '-'}</td></tr>
-						{:else}
-							<tr><td colspan="5" class="px-3 py-6 text-center text-muted-foreground">Belum ada log.</td></tr>
-						{/each}
-					</tbody>
-				{/if}
-			</table>
-		</div>
-	{:else}
-		<p class="rounded-md border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-			Klik satu customer untuk melihat Kontak Person, Kredit Limit per Prinsipal dan Log-nya.
-		</p>
-	{/if}
-</section>
+<p class="mt-2 text-xs text-muted-foreground">
+	Klik kanan customer → <strong>View</strong> untuk Kontak Person, Kredit Limit per Prinsipal, Log dan Pindah Salesman.
+</p>
+
+<Dialog.Root bind:open={viewOpen} onOpenChange={onViewChange}>
+	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
+		<Dialog.Header>
+			<Dialog.Title>View Customer</Dialog.Title>
+			<Dialog.Description>Kontak Person, Kredit Limit per Prinsipal dan Log Customer.</Dialog.Description>
+		</Dialog.Header>
+		{#if data.detail && !viewLoading}
+			<CustomerDetail detail={data.detail} salesmen={data.salesmen} canDeleteLog={data.canDeleteLog} />
+		{:else if viewLoading}
+			<div class="flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground">
+				<LoaderCircle class="size-4 animate-spin" /> Memuat…
+			</div>
+		{:else}
+			<p class="py-10 text-center text-sm text-muted-foreground">Customer tidak ditemukan.</p>
+		{/if}
+	</Dialog.Content>
+</Dialog.Root>
 
 <CustomerFormDialog bind:open={formOpen} item={editing} lookups={data.lookups} />
 

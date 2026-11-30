@@ -1,4 +1,5 @@
 import { queryWith } from '$lib/server/db';
+import { formatLegacyStamp } from '$lib/server/legacy-date';
 import { buildFilterSql, buildOrderBy, type SqlColumnMap } from '$lib/server/services/sql-filter';
 import type { Customer, CustomerDetail, CustomerLookups } from '$lib/types/customer';
 import type { PaginatedResult, PaginationParams } from '$lib/types';
@@ -233,13 +234,18 @@ export async function deactivateCustomer(memberId: number, id: string, actor: st
 	return (r[0]?.affected ?? 0) > 0;
 }
 
-const iso = (v: unknown) => (v ? new Date(v as Date).toISOString() : '');
 
 /** Kontak Person (mCustomer_CP), Kredit Limit per Prinsipal and Log of one customer. */
 export async function getCustomerDetail(memberId: number, id: string): Promise<CustomerDetail | null> {
 	const p = { memberId, id };
 	const [head, kontak, limit, log] = await Promise.all([
-		queryWith<Row>(`SELECT CustomerID, CustomerName FROM dbo.mCustomer WHERE MemberID = @memberId AND CustomerID = @id`, p),
+		queryWith<Row>(
+			`SELECT a.CustomerID, a.CustomerName, h.SalesmanID, i.NamaSalesman FROM dbo.mCustomer a
+			 LEFT JOIN dbo.mCustomerBySalesman h ON h.MemberID = a.MemberID AND h.CustomerID = a.CustomerID
+			 LEFT JOIN dbo.mSalesman i ON i.MemberID = a.MemberID AND i.SalesmanID = h.SalesmanID
+			 WHERE a.MemberID = @memberId AND a.CustomerID = @id`,
+			p
+		),
 		queryWith<Row>(
 			`SELECT LineID, KontakPerson, Phone, Jabatan, Email, StatusAktif FROM dbo.mCustomer_CP
 			 WHERE MemberID = @memberId AND CustomerID = @id ORDER BY ISNULL(StatusAktif, 0) DESC, LineID`,
@@ -261,6 +267,8 @@ export async function getCustomerDetail(memberId: number, id: string): Promise<C
 	return {
 		customerId: s(head[0].CustomerID),
 		customerName: s(head[0].CustomerName),
+		salesmanId: s(head[0].SalesmanID),
+		namaSalesman: s(head[0].NamaSalesman),
 		kontak: kontak.map((r) => ({
 			id: String(r.LineID),
 			kontakPerson: s(r.KontakPerson),
@@ -279,9 +287,125 @@ export async function getCustomerDetail(memberId: number, id: string): Promise<C
 			id: String(r.LineID),
 			keterangan: s(r.Keterangan),
 			userCreate: s(r.UserCreate),
-			dateCreate: iso(r.DateCreate),
+			dateCreate: formatLegacyStamp(r.DateCreate as Date),
 			userEdit: s(r.UserEdit),
-			dateEdit: iso(r.DateEdit)
+			dateEdit: formatLegacyStamp(r.DateEdit as Date)
 		}))
 	};
+}
+
+/* ---- Detail grids (COT mCustomerSales2/3/4) and "PINDAH SALESMAN" ---------------------------
+ * Every statement is also scoped to the member and the customer, so a posted line id can only
+ * touch the selected customer's own rows. */
+
+const affected = (r: { affected: number }[]) => (r[0]?.affected ?? 0) > 0;
+const ROWCOUNT = 'SELECT @@ROWCOUNT AS affected;';
+
+export interface KontakValues {
+	kontakPerson: string;
+	phone: string;
+	jabatan: string;
+	email: string;
+}
+
+/** mCustomerSales3 New: StatusAktif = 1, UserCreate/DateCreate. */
+export async function insertKontak(memberId: number, customerId: string, v: KontakValues, actor: string): Promise<void> {
+	await queryWith(
+		`INSERT INTO dbo.mCustomer_CP (MemberID, CustomerID, KontakPerson, Phone, Jabatan, Email, StatusAktif, UserCreate, DateCreate)
+		 VALUES (@memberId, @customerId, @kontakPerson, @phone, @jabatan, @email, 1, @actor, GETDATE())`,
+		{ memberId, customerId, ...v, actor }
+	);
+}
+
+export async function updateKontak(memberId: number, customerId: string, lineId: number, v: KontakValues, actor: string): Promise<boolean> {
+	return affected(
+		await queryWith<{ affected: number }>(
+			`UPDATE dbo.mCustomer_CP SET KontakPerson = @kontakPerson, Phone = @phone, Jabatan = @jabatan, Email = @email,
+			   UserEdit = @actor, DateEdit = GETDATE()
+			 WHERE LineID = @lineId AND MemberID = @memberId AND CustomerID = @customerId; ${ROWCOUNT}`,
+			{ memberId, customerId, lineId, ...v, actor }
+		)
+	);
+}
+
+/** The old "Non Aktif" action. */
+export async function deactivateKontak(memberId: number, customerId: string, lineId: number, actor: string): Promise<boolean> {
+	return affected(
+		await queryWith<{ affected: number }>(
+			`UPDATE dbo.mCustomer_CP SET StatusAktif = 0, UserDelete = @actor, DateDelete = GETDATE()
+			 WHERE LineID = @lineId AND MemberID = @memberId AND CustomerID = @customerId; ${ROWCOUNT}`,
+			{ memberId, customerId, lineId, actor }
+		)
+	);
+}
+
+/** mCustomerSales2 allows only Edit of the amount (rows are created elsewhere). */
+export async function updateKreditLimit(memberId: number, customerId: string, id: number, amount: number, actor: string): Promise<boolean> {
+	return affected(
+		await queryWith<{ affected: number }>(
+			`UPDATE dbo.mCustomerKreditLimit SET KreditLimit = @amount, UserEdit = @actor, DateEdit = GETDATE()
+			 WHERE KreditLimitID = @id AND MemberID = @memberId AND CustomerID = @customerId; ${ROWCOUNT}`,
+			{ memberId, customerId, id, amount, actor }
+		)
+	);
+}
+
+export async function insertLog(memberId: number, customerId: string, keterangan: string, actor: string): Promise<void> {
+	await queryWith(
+		`INSERT INTO dbo.mCustomer_Log (MemberID, CustomerID, Keterangan, UserCreate, DateCreate)
+		 VALUES (@memberId, @customerId, @keterangan, @actor, GETDATE())`,
+		{ memberId, customerId, keterangan, actor }
+	);
+}
+
+export async function updateLog(memberId: number, customerId: string, lineId: number, keterangan: string, actor: string): Promise<boolean> {
+	return affected(
+		await queryWith<{ affected: number }>(
+			`UPDATE dbo.mCustomer_Log SET Keterangan = @keterangan, UserEdit = @actor, DateEdit = GETDATE()
+			 WHERE LineID = @lineId AND MemberID = @memberId AND CustomerID = @customerId; ${ROWCOUNT}`,
+			{ memberId, customerId, lineId, keterangan, actor }
+		)
+	);
+}
+
+/** Delete is limited to Administrators/Super in the old controller. */
+export async function deleteLog(memberId: number, customerId: string, lineId: number): Promise<boolean> {
+	return affected(
+		await queryWith<{ affected: number }>(
+			`DELETE FROM dbo.mCustomer_Log WHERE LineID = @lineId AND MemberID = @memberId AND CustomerID = @customerId; ${ROWCOUNT}`,
+			{ memberId, customerId, lineId }
+		)
+	);
+}
+
+/**
+ * The salesmen the old dialog offers (ddw_mSalesman_Link): active, and not tied to a login
+ * (aspnet_Users.SalesmanID), sorted by name.
+ */
+export async function getSalesmanOptions(memberId: number): Promise<{ value: string; label: string }[]> {
+	const rows = await queryWith<Row>(
+		`SELECT a.SalesmanID, a.NamaSalesman FROM dbo.mSalesman a
+		 LEFT JOIN dbo.aspnet_Users b ON a.SalesmanID = b.SalesmanID AND a.MemberID = b.MemberID
+		 WHERE a.MemberID = @memberId AND a.StatusAktif = 1 AND b.UserName IS NULL
+		 ORDER BY a.NamaSalesman`,
+		{ memberId }
+	);
+	return rows.map((r) => ({ value: s(r.SalesmanID), label: `${s(r.NamaSalesman)} (${s(r.SalesmanID)})` }));
+}
+
+/**
+ * "PINDAH SALESMAN". The old SQL only updated an existing mCustomerBySalesman row (by CustomerID
+ * alone), so for a customer without one nothing happened; here the row is added instead.
+ * DivisiID follows the salesman's, as it does on every existing row.
+ */
+export async function moveSalesman(memberId: number, customerId: string, salesmanId: string, actor: string): Promise<void> {
+	await queryWith(
+		`DECLARE @div varchar(25) = (SELECT DivisiID FROM dbo.mSalesman WHERE MemberID = @memberId AND SalesmanID = @salesmanId);
+		 UPDATE dbo.mCustomerBySalesman SET SalesmanID = @salesmanId, DivisiID = @div, UserEdit = @actor, DateEdit = GETDATE()
+		 WHERE MemberID = @memberId AND CustomerID = @customerId;
+		 IF @@ROWCOUNT = 0
+		   INSERT INTO dbo.mCustomerBySalesman (MemberID, DivisiID, SalesmanID, CustomerID, UserCreate, DateCreate, UserEdit, DateEdit)
+		   VALUES (@memberId, @div, @salesmanId, @customerId, @actor, GETDATE(), @actor, GETDATE());`,
+		{ memberId, customerId, salesmanId, actor }
+	);
 }
