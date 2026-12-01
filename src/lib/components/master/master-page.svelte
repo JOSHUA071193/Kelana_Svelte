@@ -5,13 +5,15 @@
 	import type { MasterRow, MasterTabMeta } from '$lib/master/types';
 	import type { PaginatedResult } from '$lib/types';
 	import type { MemberInfo } from '$lib/types/member';
+	import type { Snippet } from 'svelte';
 
 	/**
 	 * Generic simple-master page — see $lib/server/master/defs.ts. Like the old pages: the MEMBER
 	 * strip on top, then every table of the page at once, side by side or stacked.
 	 */
 	let {
-		data
+		data,
+		children
 	}: {
 		data: {
 			title: string;
@@ -20,6 +22,8 @@
 			memberId: number;
 			member: MemberInfo | null;
 		};
+		/** Extra sections below the grids (e.g. Tipe Harga's Daftar Prinsipal). */
+		children?: Snippet;
 	} = $props();
 </script>
 
@@ -43,3 +47,5 @@
 		<MasterGrid tab={g.tab} prefix={g.prefix} result={g.result} />
 	{/each}
 </div>
+
+{@render children?.()}

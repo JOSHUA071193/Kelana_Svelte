@@ -100,7 +100,11 @@ Nonaktifkan). No.Seri tampil & wajib untuk KAS/BANK posting, selalu 4 karakter; 
 tambah. Tipe Account dari `view_GL_TipeAccount` disimpan persis (sebagian berawalan spasi); 46 akun DEMO memakai
 tipe yang tidak ada di master dan tetap bisa disimpan apa adanya.
 
-Belum: grid "harga per prinsipal" di Tipe Harga.
+**Tipe Harga Jual** sekarang juga punya Daftar Prinsipal (mTipeHarga2): pilih Tipe Harga, klik kanan prinsipal →
+Edit Harga Barang (`mProdukTipeHarga`): barang prinsipal yang belum punya harga untuk tipe itu dibuatkan baris harga 0
+(seperti COT), lalu Harga Kecil per barang bisa diedit. Baris dicocokkan lewat IDProduk (kunci tabel), bukan ProdukID.
+
+Belum: AP › Daftar Supplier (`mAccount` tipe AP).
 
 Inti yang sudah jalan: login, sidebar menu dari DB + hak akses per user, Manajemen User,
 Divisi (+ template menu), Modul & Sub Modul, profil, tema, chat, PWA.
