@@ -7,7 +7,11 @@ import { FONT_OPTIONS, RADIUS_OPTIONS, SCALE_OPTIONS } from '$lib/config/theme';
 const PUBLIC_PATHS = ['/login'];
 
 /** Pages that moved: old path prefix → new, so bookmarks still land (query kept). */
-const MOVED: [string, string][] = [['/sales/report/monitoring-pengiriman', '/sales/report/monitoring-fg']];
+const MOVED: [string, string][] = [
+	['/sales/report/monitoring-pengiriman', '/sales/report/monitoring-fg'],
+	['/sales/generate-so', '/sales/so/generate'],
+	['/sales/monitoring-so', '/sales/so/monitoring']
+];
 
 /**
  * Preference name → the `<html>` attribute it drives. Values equal to the default are left

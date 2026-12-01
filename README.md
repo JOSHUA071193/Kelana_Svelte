@@ -43,11 +43,13 @@ Saldo Gudang dari `TF_Produk_Gudang_RB`). Proses Generate Surat Jalan = `sp_Appr
 
 **Faktur Penjualan** (Sales › Transaksi, `/sales/faktur`, Sales213, `tFakturSales1/2`): daftar faktur read-only (`tAR_TRANS` TipeTrans 02, query `sp_retrieve_fakturpenjualan`: hanya faktur yang punya Sales Order) pada rentang tanggal. Get Data memilih rentang dan menyimpannya di `aspnet_Users_Parameters` (TglStart/TglEnd) seperti COT; tanpa `?dari=&sampai=` dipakai rentang tersimpan, atau bulan berjalan. Total kolom dihitung atas semua baris, Export lewat `/sales/faktur/export`. 10 baris per halaman; klik kanan / klik dua kali → popup Detail item (`tAR_TRANS_Detail`).
 
+**Kwitansi Penjualan** (Sales › Transaksi, `/sales/kwitansi`, Sales220, `tKwitansi1/2`): tiga tab. *Kwitansi - Uang Muka* dan *Kwitansi - Tagihan Piutang* berisi draft (StatusProses 0): Tambah / Edit / Delete / Proses. Uang Muka memilih uang muka customer (`tAR_TRANS` TipeTrans 01); Tagihan setelah disimpan tetap terbuka untuk menambah invoice (`sp_kwitansi_daftar`: faktur customer yang belum masuk kwitansi mana pun, nilai boleh dikurangi untuk bayar sebagian). Proses = `sp_kwitansi_proses`: nomor `nnn/<Initial>/KWT/<bulan romawi>/<tahun>`, Tagihan wajib punya total > 0, Uang Muka mendapat satu baris invoice. *Cetak Kwitansi* (StatusProses 1): Lihat Data dan Cetak Form 1 (dengan NPWP & rekening bank) / Form 2 di `/sales/kwitansi/cetak/<id>?form=` (halaman cetak A4 di luar layout app, data `sp_rpt_kwi_cetak`: tanggal & terbilang dari `uf_tanggal_indo` / `uf_terbilang`). COT menulis MemberID 1 dan join customer tanpa member; di sini semuanya per member.
+
 ## Modul (dari Web.Sitemap COT)
 
 | Modul | Menu | Sudah dibangun |
 |---|---|---|
-| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group; Transaksi: Generate Sales Order, Monitoring Proses Sales Order, Faktur Penjualan |
+| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group; Transaksi: Generate Sales Order, Monitoring Proses Sales Order, Faktur Penjualan, Kwitansi Penjualan |
 | Purchase | 11 | Master: Prinsipal (sama dengan Inventory), Supplier, Barang |
 | Inventory | 19 | Master: Gudang, Prinsipal, Ekspedisi |
 | Piutang (AR) | 12 | – |
