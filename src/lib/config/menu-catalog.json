@@ -33,6 +33,7 @@
 		{
 			"nama": "Purchase", "icon": "truck", "urutan": 20,
 			"sub": [
+				{ "nama": "Prinsipal", "path": "/purchase/master/prinsipal", "level": 1, "urutan": 5, "cot": "Purchase113.aspx" },
 				{ "nama": "Supplier", "path": "/purchase/master/supplier", "level": 1, "urutan": 10, "cot": "Purchase111.aspx" },
 				{ "nama": "Barang", "path": "/purchase/master/barang", "level": 1, "urutan": 20, "cot": "Purchase112.aspx" },
 				{ "nama": "Generate Purchase Order", "path": "/purchase/generate-po", "level": 2, "urutan": 100, "cot": "Purchase21.aspx" },

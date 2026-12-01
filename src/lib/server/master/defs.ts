@@ -140,6 +140,24 @@ const TIPE_GUDANG: MasterOption[] = [
 	{ value: 'RUSAK-BK', label: 'RUSAK - BAHAN KEMASAN' }
 ];
 
+/** Prinsipal (mPrinsipal1): the same table on Purchase › Master (Purchase113) and Inventory › Master (Inventory113). */
+const PRINSIPAL: MasterDef = {
+	id: 'prinsipal',
+	title: 'Prinsipal',
+	cot: 'mPrinsipal1',
+	table: 'mPrinsipal',
+	memberColumn: 'MemberID',
+	key: { column: 'PrinsipalID', name: 'kode', label: 'Prinsipal ID', kind: 'manual', length: 25 },
+	fields: [
+		text('nama', 'NamaPrinsipal', 'Nama Prinsipal', 100),
+		text('kodePo', 'KodePO', 'Kode untuk No. PO', 10),
+		aktif()
+	],
+	audit: AUDIT_FULL,
+	activeColumn: 'StatusAktif',
+	orderBy: '[PrinsipalID]'
+};
+
 /** Cost Center / Cash Flow: slices of mAccount by AccountTipe. */
 function account(tipe: 'CC' | 'CF', title: string, cot: string): MasterDef {
 	return {
@@ -187,26 +205,14 @@ export const MASTER_PAGES: MasterPageDef[] = [
 		]
 	},
 	{
+		path: '/purchase/master/prinsipal',
+		title: 'Prinsipal',
+		tabs: [PRINSIPAL]
+	},
+	{
 		path: '/inventory/master/prinsipal',
 		title: 'Prinsipal',
-		tabs: [
-			{
-				id: 'prinsipal',
-				title: 'Prinsipal',
-				cot: 'mPrinsipal1',
-				table: 'mPrinsipal',
-				memberColumn: 'MemberID',
-				key: { column: 'PrinsipalID', name: 'kode', label: 'Prinsipal ID', kind: 'manual', length: 25 },
-				fields: [
-					text('nama', 'NamaPrinsipal', 'Nama Prinsipal', 100),
-					text('kodePo', 'KodePO', 'Kode untuk No. PO', 10),
-					aktif()
-				],
-				audit: AUDIT_FULL,
-				activeColumn: 'StatusAktif',
-				orderBy: '[PrinsipalID]'
-			}
-		]
+		tabs: [PRINSIPAL]
 	},
 	{
 		path: '/inventory/master/ekspedisi',
