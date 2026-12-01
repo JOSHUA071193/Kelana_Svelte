@@ -85,7 +85,6 @@ dan isian yang disembunyikan saat tambah (`createForm: false`, memakai nilai awa
 Purchase › Master › Supplier (`mSupplier`, COT Purchase111): grid + form popup General / Pajak / Others,
 bagian Pembayaran tampil bila BANK dan Ekspedisi bila EKSPEDISI (seperti COT). Supplier# diketik sendiri
 (huruf besar, unik per member). Hapus = nonaktifkan, karena dipakai barang, PO, stok dan hutang.
-AP › Daftar Supplier (`mAccount` tipe AP) belum.
 
 **Kredit Limit - Prinsipal** (Sales117, `mCustomerKreditLimit`): daftar prinsipal aktif + total KL; klik kanan →
 View Kredit Limit (popup per customer, Edit KL Rp.) dan Refresh Kredit Limit (tambah baris 0 untuk customer
@@ -104,7 +103,9 @@ tipe yang tidak ada di master dan tetap bisa disimpan apa adanya.
 Edit Harga Barang (`mProdukTipeHarga`): barang prinsipal yang belum punya harga untuk tipe itu dibuatkan baris harga 0
 (seperti COT), lalu Harga Kecil per barang bisa diedit. Baris dicocokkan lewat IDProduk (kunci tabel), bukan ProdukID.
 
-Belum: AP › Daftar Supplier (`mAccount` tipe AP).
+**AP › Daftar Supplier** (Master2, `mAccount` tipe AP): hanya untuk dilihat seperti COT (Tambah/Edit/Hapus di COT
+disembunyikan), View per baris, dan Sinchronisasi Data = `sp_check_mSupplier` (tambah akun AP untuk supplier baru,
+salin nama/alamat/kota/telp/fax/NPWP/status dari Purchase › Supplier).
 
 Inti yang sudah jalan: login, sidebar menu dari DB + hak akses per user, Manajemen User,
 Divisi (+ template menu), Modul & Sub Modul, profil, tema, chat, PWA.
