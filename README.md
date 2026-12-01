@@ -99,6 +99,11 @@ Nonaktifkan). No.Seri tampil & wajib untuk KAS/BANK posting, selalu 4 karakter; 
 tambah. Tipe Account dari `view_GL_TipeAccount` disimpan persis (sebagian berawalan spasi); 46 akun DEMO memakai
 tipe yang tidak ada di master dan tetap bisa disimpan apa adanya.
 
+**Saldo Awal GL** (SaldoAwal_GL, `GLBalance`, Periode = Januari tahun terpilih): pilih tahun, Retrieve (tahun
+2021–2050) membuat baris saldo 0 untuk perkiraan GL posting aktif yang belum ada (`sp_generate_saldoawal_gl`, dibuat
+aman dari baris dobel karena tabel tanpa primary key), Edit Saldo Awal (boleh minus) dan Rate RP untuk non-RP;
+Saldo Awal Rp = Saldo Awal × Rate. Saldo Awal AR / AP di COT kosong (hanya pohon menu), jadi tetap placeholder.
+
 **Tipe Harga Jual** sekarang juga punya Daftar Prinsipal (mTipeHarga2): pilih Tipe Harga, klik kanan prinsipal →
 Edit Harga Barang (`mProdukTipeHarga`): barang prinsipal yang belum punya harga untuk tipe itu dibuatkan baris harga 0
 (seperti COT), lalu Harga Kecil per barang bisa diedit. Baris dicocokkan lewat IDProduk (kunci tabel), bukan ProdukID.
