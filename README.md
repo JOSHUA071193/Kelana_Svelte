@@ -32,11 +32,18 @@ Untuk memigrasi satu menu:
    otomatis menggantikan placeholder.
 4. `npm run check`, uji di browser, bandingkan angka dengan aplikasi lama.
 
+**Generate Sales Order** (Sales › Transaksi › Sales Order, `/sales/so/generate`, Sales211, `tSalesOrder1/2`): tab Sales Order (draft milik user, StatusProses 0)
+dan History (StatusProses 9), Detail Item di bawah grid. Form SO: Analisa (Status Order, Divisi, Salesman, Customer dari
+MasterList salesman, Gudang BAIK-BJ) + Order (Tanggal, Reff, PPN 11, % Pot, Keterangan), lalu Detail item (produk divisi
+dengan harga Tipe Harga customer, Qty, Pot 1–5 berjenjang Bruto/Netto — rumus `computeLine` sama dengan Calculate COT,
+Saldo Gudang dari `TF_Produk_Gudang_RB`). Proses Generate Surat Jalan = `sp_Approved_SalesOrder` (nomor
+`<Initial>/yyMM/MSO/nnnn` di bawah lock, StatusProses 1). Menu Sales Order (Sales210) di COT hanya folder.
+
 ## Modul (dari Web.Sitemap COT)
 
 | Modul | Menu | Sudah dibangun |
 |---|---|---|
-| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group |
+| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group; Transaksi: Generate Sales Order |
 | Purchase | 11 | Master: Prinsipal (sama dengan Inventory), Supplier, Barang |
 | Inventory | 19 | Master: Gudang, Prinsipal, Ekspedisi |
 | Piutang (AR) | 12 | – |
