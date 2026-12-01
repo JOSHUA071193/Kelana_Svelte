@@ -47,11 +47,13 @@ Saldo Gudang dari `TF_Produk_Gudang_RB`). Proses Generate Surat Jalan = `sp_Appr
 
 **Retur Penjualan** (Sales › Transaksi, `/sales/retur`, Sales214, `tSalesRetur1/2`): retur = baris `tSJ1` StatusKembali R dengan item di `tSJ2` (TipeTrans +, masuk gudang RETUR-BJ; stok dihitung trigger tSJ2). Tab Retur Penjualan (draft): Tambah (Divisi, Salesman, Customer, Sales Order customer yang sudah selesai → Order Reff & Curr), Edit (Tanggal/PPN/Pot/Keterangan), Delete, item (Qty Besar + Kecil, Pot 1–5 Netto/Bruto, `computeRetur`), dan Proses Approved Dokumen (`sp_Approved_SalesRetur`: nomor `<Initial>/yyMM/RTS/nnnn`, faktur retur `tAR_TRANS` TipeTrans 52 `…/FKR/nnnn` + `tAR_TRANS_Detail`, jatuh tempo + UmurFaktur customer). Tab History: popup detail. Catatan: SP COT tidak mengisi `tAR_TRANS_Detail.IDProduk` (NOT NULL) sehingga gagal; di sini diisi dari tSJ2.
 
+**Generate Uang Muka Penjualan** (Sales › Transaksi, `/sales/uang-muka`, Sales216, `tAR_UM1`): uang muka = satu baris `tAR_TRANS` TipeTrans 01, StatusDP 1, untuk Sales Order KONTRAK (StatusProses ≥ 1, belum selesai). Tab Uang Muka Penjualan (draft): Tambah (Tanggal, Jth Tempo, Customer, Link Sales Order → Order Reff, Bukti Reff, Curr, PPN), Total Kotor → PPN = round(Kotor × %PPN), Netto = Kotor + PPN; Edit; Delete; Approved Dokumen (`sp_Approved_ARUM`: nomor `<Initial>/yyMM/UMP/nnnn`, ditolak bila Total Kotor 0). Tab History: Lihat Data dan Refresh. Kwitansi › Uang Muka memakai data ini.
+
 ## Modul (dari Web.Sitemap COT)
 
 | Modul | Menu | Sudah dibangun |
 |---|---|---|
-| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group; Transaksi: Generate Sales Order, Monitoring Proses Sales Order, Faktur Penjualan, Kwitansi Penjualan, Retur Penjualan |
+| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group; Transaksi: Generate Sales Order, Monitoring Proses Sales Order, Faktur Penjualan, Kwitansi Penjualan, Retur Penjualan, Generate Uang Muka |
 | Purchase | 11 | Master: Prinsipal (sama dengan Inventory), Supplier, Barang |
 | Inventory | 19 | Master: Gudang, Prinsipal, Ekspedisi |
 | Piutang (AR) | 12 | – |
