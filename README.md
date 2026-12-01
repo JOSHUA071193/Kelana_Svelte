@@ -41,11 +41,13 @@ Saldo Gudang dari `TF_Produk_Gudang_RB`). Proses Generate Surat Jalan = `sp_Appr
 
 **Monitoring Proses Sales Order** (Sales › Transaksi › Sales Order, `/sales/so/monitoring`, Sales219, `tSalesOrderMonitoring1/2`): SO yang tertahan di proses Surat Jalan (StatusProses 2–7: Stok N/A, Kredit Limit, Due Date, Gagal Proses) milik semua user di member. Klik baris → Detail item (dengan Status Proses per item: Stok N/A / OK / Lost Order); klik kanan → Review (popup read-only Analisa / Order / Detail), Reproses Surat Jalan (logika `sp_Approved_SalesOrder` yang sama dengan Proses di Generate SO; nomor SO yang sudah ada dipertahankan; ditolak bila semua item Lost Order) atau Lost Order. Tombol Lost Order di COT tidak punya SQL; artinya diambil dari `sp_autoproses_salesorder_suratjalan`: StatusProses 8 di header = SO hilang (keluar dari monitoring, tidak dibuat SJ), di item = item tidak ikut SJ (klik kanan item → Lost Order / Batalkan Lost Order, kembali ke 0 = dicek ulang stoknya). "Edit Qty Order" di COT juga tanpa SQL, jadi belum dibuat.
 
+**Faktur Penjualan** (Sales › Transaksi, `/sales/faktur`, Sales213, `tFakturSales1/2`): daftar faktur read-only (`tAR_TRANS` TipeTrans 02, query `sp_retrieve_fakturpenjualan`: hanya faktur yang punya Sales Order) pada rentang tanggal. Get Data memilih rentang dan menyimpannya di `aspnet_Users_Parameters` (TglStart/TglEnd) seperti COT; tanpa `?dari=&sampai=` dipakai rentang tersimpan, atau bulan berjalan. Total kolom dihitung atas semua baris, Export lewat `/sales/faktur/export`. 10 baris per halaman; klik kanan / klik dua kali → popup Detail item (`tAR_TRANS_Detail`).
+
 ## Modul (dari Web.Sitemap COT)
 
 | Modul | Menu | Sudah dibangun |
 |---|---|---|
-| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group; Transaksi: Generate Sales Order, Monitoring Proses Sales Order |
+| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group; Transaksi: Generate Sales Order, Monitoring Proses Sales Order, Faktur Penjualan |
 | Purchase | 11 | Master: Prinsipal (sama dengan Inventory), Supplier, Barang |
 | Inventory | 19 | Master: Gudang, Prinsipal, Ekspedisi |
 | Piutang (AR) | 12 | – |
