@@ -82,7 +82,12 @@ dan isian yang disembunyikan saat tambah (`createForm: false`, memakai nilai awa
 **MasterList Customer - Salesman** (Sales118): Divisi → Salesman → customer (`mCustomerBySalesman`),
 "+ CustomerList" (centang banyak sekaligus), Trans Mapping Cust, dan Delete.
 
-Belum: Supplier, Kredit Limit,
+Purchase › Master › Supplier (`mSupplier`, COT Purchase111): grid + form popup General / Pajak / Others,
+bagian Pembayaran tampil bila BANK dan Ekspedisi bila EKSPEDISI (seperti COT). Supplier# diketik sendiri
+(huruf besar, unik per member). Hapus = nonaktifkan, karena dipakai barang, PO, stok dan hutang.
+AP › Daftar Supplier (`mAccount` tipe AP) belum.
+
+Belum: Kredit Limit,
 Rencana Kunjungan, Daftar Perkiraan, dan grid "harga per prinsipal" di Tipe Harga.
 
 Inti yang sudah jalan: login, sidebar menu dari DB + hak akses per user, Manajemen User,
