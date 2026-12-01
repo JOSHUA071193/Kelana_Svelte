@@ -51,11 +51,13 @@ Saldo Gudang dari `TF_Produk_Gudang_RB`). Proses Generate Surat Jalan = `sp_Appr
 
 **Aktivitas Harian** (`/sales/aktivitas-harian`, Sales217) dan **Aktivitas Harian Salesman** (`/sales/aktivitas-salesman`, Sales218): satu implementasi (`$lib/server/aktivitas-route.ts`, `aktivitas-page.svelte`) atas `tAktivitasHarian`. Daftar = aktivitas member yang di-entry user sendiri dan belum diproses; Tambah / Edit (Tgl, Salesman, Customer, Judul huruf besar, Deskripsi, Berkas), Lihat Berkas (gambar tampil sebagai thumbnail/popup), Proses (StatusProses 1), Delete, Export. Di halaman Salesman, salesman = salesman yang di-link ke login (aspnet_Users.SalesmanID); tanpa link tidak bisa menyimpan. Berkas disimpan di `DOC_FILES_DIR/AktivitasHarian/<LineID>.<ext>` (maks 10 MB; produksi perlu `BODY_SIZE_LIMIT`, lihat DEPLOY.md).
 
+**PO Pink / Permintaan Impor Barang** (Sales › Transaksi, `/sales/po-pink`, Sales221, `tPraPurchaseOrder1/2`): tab PO Pink (draft): Tambah (Tanggal, Jenis P.O. Stok/Sales, Prinsipal, Customer), Edit (Tanggal, Customer), Delete, barang (produk prinsipal dengan stok Gudang Utama G01; PO-Stok: Qty diisi; PO-Sales: Qty Sales diisi → Qty P.O. Putih = min(stok, Qty Sales), Qty P.O. Pink = sisanya, `computePink`), Proses (`sp_Approved_PO_Pink`: nomor `<Initial>/<yyyy>/<KodePO prinsipal>/nnnn`). Tab Cetak PO Pink: Lihat Detail, Cetak PO Pink / PO Putih (halaman A4 `/sales/po-pink/cetak/<id>?jenis=pink|putih`, data `sp_rpt_sales_CetakPO_Pink`), Batal (`sp_utilities_PraPO_Cancel`: ditolak bila sudah ada PO di Purchase). Beda dari COT: lookup produk tidak lagi difilter divisi dari aspnet_Users_Parameters (PO Pink tidak punya divisi), stok minus dihitung 0, dan Proses ditolak bila belum ada barang.
+
 ## Modul (dari Web.Sitemap COT)
 
 | Modul | Menu | Sudah dibangun |
 |---|---|---|
-| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group; Transaksi: Generate Sales Order, Monitoring Proses Sales Order, Faktur Penjualan, Kwitansi Penjualan, Retur Penjualan, Generate Uang Muka, Aktivitas Harian (+ Salesman) |
+| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group; Transaksi: Generate Sales Order, Monitoring Proses Sales Order, Faktur Penjualan, Kwitansi Penjualan, Retur Penjualan, Generate Uang Muka, Aktivitas Harian (+ Salesman), PO Pink |
 | Purchase | 11 | Master: Prinsipal (sama dengan Inventory), Supplier, Barang |
 | Inventory | 19 | Master: Gudang, Prinsipal, Ekspedisi |
 | Piutang (AR) | 12 | – |
