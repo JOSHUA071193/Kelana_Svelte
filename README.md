@@ -87,8 +87,11 @@ bagian Pembayaran tampil bila BANK dan Ekspedisi bila EKSPEDISI (seperti COT). S
 (huruf besar, unik per member). Hapus = nonaktifkan, karena dipakai barang, PO, stok dan hutang.
 AP › Daftar Supplier (`mAccount` tipe AP) belum.
 
-Belum: Kredit Limit,
-Rencana Kunjungan, Daftar Perkiraan, dan grid "harga per prinsipal" di Tipe Harga.
+**Kredit Limit - Prinsipal** (Sales117, `mCustomerKreditLimit`): daftar prinsipal aktif + total KL; klik kanan →
+View Kredit Limit (popup per customer, Edit KL Rp.) dan Refresh Kredit Limit (tambah baris 0 untuk customer
+aktif yang belum punya, seperti sp_generate_customer_kreditlimit).
+
+Belum: Rencana Kunjungan, Daftar Perkiraan, dan grid "harga per prinsipal" di Tipe Harga.
 
 Inti yang sudah jalan: login, sidebar menu dari DB + hak akses per user, Manajemen User,
 Divisi (+ template menu), Modul & Sub Modul, profil, tema, chat, PWA.
