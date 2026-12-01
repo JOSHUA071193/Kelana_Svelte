@@ -95,7 +95,12 @@ aktif yang belum punya, seperti sp_generate_customer_kreditlimit).
 jumlah kunjungan per hari; klik kanan → View (popup per hari, Delete) dan + Hari Senin … Sabtu (centang customer
 dari MasterList salesman, Proses Rencana). Di COT menu ini disembunyikan (roles "xxx").
 
-Belum: Daftar Perkiraan, dan grid "harga per prinsipal" di Tipe Harga.
+**Daftar Perkiraan** (GL › Master, Master3, `mAccount` tipe GL): grid + form popup (Tambah / Edit / Duplicate /
+Nonaktifkan). No.Seri tampil & wajib untuk KAS/BANK posting, selalu 4 karakter; Perkiraan Posting hanya diset saat
+tambah. Tipe Account dari `view_GL_TipeAccount` disimpan persis (sebagian berawalan spasi); 46 akun DEMO memakai
+tipe yang tidak ada di master dan tetap bisa disimpan apa adanya.
+
+Belum: grid "harga per prinsipal" di Tipe Harga.
 
 Inti yang sudah jalan: login, sidebar menu dari DB + hak akses per user, Manajemen User,
 Divisi (+ template menu), Modul & Sub Modul, profil, tema, chat, PWA.
