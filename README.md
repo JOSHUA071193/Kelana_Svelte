@@ -36,7 +36,7 @@ Untuk memigrasi satu menu:
 
 | Modul | Menu | Sudah dibangun |
 |---|---|---|
-| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group |
+| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group |
 | Purchase | 10 | – |
 | Inventory | 19 | Master: Gudang, Prinsipal, Ekspedisi |
 | Piutang (AR) | 12 | – |
@@ -79,8 +79,11 @@ dan isian yang disembunyikan saat tambah (`createForm: false`, memakai nilai awa
 **Link Salesman dari User** (Sales120): user ber-role Sales di `aspnet_Users`, link ditulis ke
 `aspnet_Users.SalesmanID` — tempat yang dibaca COT dan daftar "Pindah Salesman".
 
-Belum: Supplier, Kredit Limit, MasterList
-Customer-Salesman, Rencana Kunjungan, Daftar Perkiraan, dan grid "harga per prinsipal" di Tipe Harga.
+**MasterList Customer - Salesman** (Sales118): Divisi → Salesman → customer (`mCustomerBySalesman`),
+"+ CustomerList" (centang banyak sekaligus), Trans Mapping Cust, dan Delete.
+
+Belum: Supplier, Kredit Limit,
+Rencana Kunjungan, Daftar Perkiraan, dan grid "harga per prinsipal" di Tipe Harga.
 
 Inti yang sudah jalan: login, sidebar menu dari DB + hak akses per user, Manajemen User,
 Divisi (+ template menu), Modul & Sub Modul, profil, tema, chat, PWA.
