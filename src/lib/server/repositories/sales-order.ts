@@ -10,7 +10,12 @@ import { computeLine, type LineInput, type SalesOrder, type SoCustomer, type SoL
  * customer's Tipe Harga in aspnet_Users_Parameters; here they are read from the order itself.
  */
 
-export type SoTab = 'draft' | 'history';
+/**
+ * Which orders a list shows: draft / history are the two tabs of Generate Sales Order;
+ * monitoring is Monitoring Proses Sales Order (Sales219), the orders the Surat Jalan process
+ * held back (StatusProses 2–7: STOK N/A, KREDIT LIMIT, DUE DATE, GAGAL PROSES) for every user.
+ */
+export type SoTab = 'draft' | 'history' | 'monitoring';
 
 const s = (v: unknown) => (v == null ? '' : String(v).trim());
 const n = (v: unknown) => (v == null ? 0 : Number(v));
@@ -96,7 +101,12 @@ export async function listSoProduk(memberId: number, soId: number): Promise<SoPr
 /* Orders                                                                                        */
 /* --------------------------------------------------------------------------------------------- */
 
-const STATUS: Record<SoTab, number> = { draft: 0, history: 9 };
+/** The tab's rows; the old monitoring query had no StatusOrder filter, so it has none here. */
+const SCOPE: Record<SoTab, string> = {
+	draft: `a.StatusProses = 0 AND a.StatusOrder IN ('MANUAL', 'KONTRAK') AND a.UserCreate = @user`,
+	history: `a.StatusProses = 9 AND a.StatusOrder IN ('MANUAL', 'KONTRAK')`,
+	monitoring: `a.StatusProses BETWEEN 2 AND 7`
+};
 
 const FROM = `FROM dbo.tSalesOrder1 a
 	INNER JOIN dbo.mCustomer b ON b.MemberID = a.MemberID AND b.CustomerID = a.CustomerID
@@ -106,9 +116,13 @@ const FROM = `FROM dbo.tSalesOrder1 a
 	OUTER APPLY (SELECT SUM(ISNULL(x.Qty, 0)) AS TotalQty, SUM(ISNULL(x.Kotor, 0)) AS TotalKotor,
 	                    SUM(ISNULL(x.Pot, 0)) AS TotalPotongan, SUM(ISNULL(x.Netto, 0)) AS TotalNetto
 	             FROM dbo.tSalesOrder2 x WHERE x.SalesOrderID1 = a.SalesOrderID1) e
-	WHERE a.MemberID = @memberId AND a.StatusProses = @status AND a.StatusOrder IN ('MANUAL', 'KONTRAK')`;
+	WHERE a.MemberID = @memberId`;
 
 const COLUMN_MAP: SqlColumnMap = {
+	statusProses: 'a.StatusProses',
+	customerId: 'a.CustomerID',
+	salesmanId: 'a.SalesmanID',
+	currId: 'a.CurrID',
 	orderId: 'a.OrderID',
 	tgl: 'a.Tgl',
 	orderReff: 'a.OrderReff',
@@ -124,10 +138,10 @@ const COLUMN_MAP: SqlColumnMap = {
 	keterangan: 'a.Keterangan',
 	totalNetto: 'ISNULL(e.TotalNetto, 0)'
 };
-const SEARCH = ['a.OrderID', 'a.OrderReff', 'b.CustomerName', 'c.NamaSalesman', 'f.NamaGudang', 'a.Keterangan'];
+const SEARCH = ['a.OrderID', 'a.OrderReff', 'a.CustomerID', 'b.CustomerName', 'a.SalesmanID', 'c.NamaSalesman', 'f.NamaGudang', 'a.Keterangan'];
 
-const SELECT = `a.SalesOrderID1, a.OrderID, a.Tgl, a.OrderReff, a.StatusOrder, a.DivisiID, d.NamaDivisi, a.SalesmanID, c.NamaSalesman,
-	a.CustomerID, b.CustomerName, a.GudangID, f.NamaGudang, a.PPN, a.POT, a.Keterangan,
+const SELECT = `a.SalesOrderID1, a.OrderID, a.Tgl, a.OrderReff, a.StatusOrder, a.StatusProses, a.DivisiID, d.NamaDivisi, a.SalesmanID, c.NamaSalesman,
+	a.CustomerID, b.CustomerName, a.GudangID, f.NamaGudang, a.PrinsipalID, a.CurrID, a.PPN, a.POT, a.Keterangan,
 	ISNULL(e.TotalQty, 0) AS TotalQty, ISNULL(e.TotalKotor, 0) AS TotalKotor,
 	ISNULL(e.TotalPotongan, 0) AS TotalPotongan, ISNULL(e.TotalNetto, 0) AS TotalNetto`;
 
@@ -138,6 +152,7 @@ function mapSo(r: Record<string, unknown>): SalesOrder {
 		tgl: isoDate(r.Tgl),
 		orderReff: s(r.OrderReff),
 		statusOrder: s(r.StatusOrder),
+		statusProses: n(r.StatusProses),
 		divisiId: s(r.DivisiID),
 		namaDivisi: s(r.NamaDivisi),
 		salesmanId: s(r.SalesmanID),
@@ -146,6 +161,8 @@ function mapSo(r: Record<string, unknown>): SalesOrder {
 		customerName: s(r.CustomerName),
 		gudangId: s(r.GudangID),
 		namaGudang: s(r.NamaGudang),
+		prinsipalId: s(r.PrinsipalID),
+		currId: s(r.CurrID),
 		ppn: n(r.PPN),
 		pot: n(r.POT),
 		keterangan: s(r.Keterangan),
@@ -159,12 +176,8 @@ function mapSo(r: Record<string, unknown>): SalesOrder {
 /** tSalesOrder1 / tSalesOrder1_History grid1 (old order SalesOrderID1 desc). */
 export async function listSo(memberId: number, user: string, tab: SoTab, params: PaginationParams): Promise<PaginatedResult<SalesOrder>> {
 	const filter = buildFilterSql(params.filters, COLUMN_MAP);
-	const clauses = [...filter.clauses];
-	const bound: Record<string, unknown> = { memberId, status: STATUS[tab], ...filter.params };
-	if (tab === 'draft') {
-		clauses.push('a.UserCreate = @user');
-		bound.user = user;
-	}
+	const clauses = [SCOPE[tab], ...filter.clauses];
+	const bound: Record<string, unknown> = { memberId, user, ...filter.params };
 	const search = params.search?.trim();
 	if (search) {
 		bound.search = `%${escapeLike(search)}%`;
@@ -184,24 +197,20 @@ export async function listSo(memberId: number, user: string, tab: SoTab, params:
 	return { rows: rows.map(mapSo), total, page, pageSize, totalPages };
 }
 
-/** One draft of the user, or undefined when it is not theirs, not a draft, or gone. */
-export async function getDraft(memberId: number, user: string, soId: number): Promise<SalesOrder | undefined> {
-	const rows = await queryWith<Record<string, unknown>>(`SELECT ${SELECT} ${FROM} AND a.SalesOrderID1 = @soId AND a.UserCreate = @user`, {
-		memberId,
-		status: 0,
-		soId,
-		user
-	});
+/** One order as the tab shows it, or undefined when it is not on that tab (not the user's draft, moved on, gone). */
+export async function getSo(memberId: number, user: string, tab: SoTab, soId: number): Promise<SalesOrder | undefined> {
+	const rows = await queryWith<Record<string, unknown>>(`SELECT ${SELECT} ${FROM} AND ${SCOPE[tab]} AND a.SalesOrderID1 = @soId`, { memberId, soId, user });
 	return rows[0] ? mapSo(rows[0]) : undefined;
 }
+
+/** One draft of the user, or undefined when it is not theirs, not a draft, or gone. */
+export const getDraft = (memberId: number, user: string, soId: number) => getSo(memberId, user, 'draft', soId);
 
 /** Whether the order may be viewed on the given tab (its lines are shown below the grid). */
 export async function soVisible(memberId: number, user: string, tab: SoTab, soId: number): Promise<boolean> {
 	const rows = await queryWith<{ n: number }>(
-		`SELECT COUNT(*) AS n FROM dbo.tSalesOrder1 a
-		 WHERE a.MemberID = @memberId AND a.SalesOrderID1 = @soId AND a.StatusProses = @status AND a.StatusOrder IN ('MANUAL', 'KONTRAK')
-		 ${tab === 'draft' ? 'AND a.UserCreate = @user' : ''}`,
-		{ memberId, soId, status: STATUS[tab], user }
+		`SELECT COUNT(*) AS n FROM dbo.tSalesOrder1 a WHERE a.MemberID = @memberId AND a.SalesOrderID1 = @soId AND ${SCOPE[tab]}`,
+		{ memberId, soId, user }
 	);
 	return n(rows[0]?.n) > 0;
 }
@@ -265,21 +274,35 @@ export async function deleteSo(memberId: number, user: string, soId: number): Pr
  * a new one its number <InitialMember>/yyMM/MSO/nnnn (the month of its date, counting on from the
  * highest so far), and sets StatusProses 1 / StatusPriority 9. Numbered under a lock so two
  * orders never get the same number.
+ *
+ * `from`: 'draft' processes one of the user's drafts (Generate Sales Order); 'monitoring' is
+ * "Reproses Surat Jalan" of Monitoring Proses Sales Order — the same procedure for an order the
+ * process held back (StatusProses 2–7, any user); it keeps the number it already has.
  */
-export async function prosesSo(memberId: number, user: string, soId: number): Promise<{ ok: true; orderId: string } | { ok: false; error: string }> {
+export async function prosesSo(
+	memberId: number,
+	user: string,
+	soId: number,
+	from: 'draft' | 'monitoring' = 'draft'
+): Promise<{ ok: true; orderId: string } | { ok: false; error: string }> {
+	const scope = from === 'draft' ? 'a.StatusProses = 0 AND a.UserCreate = @user' : 'a.StatusProses BETWEEN 2 AND 7';
 	return runTx(async (tx) => {
 		const req = () => new sql.Request(tx).input('memberId', sql.Int, memberId).input('user', sql.VarChar(50), user).input('soId', sql.BigInt, soId);
 		const head = (
 			await req().query(
 				`SELECT a.OrderID, a.Tgl, m.InitialMember,
-				        (SELECT COUNT(*) FROM dbo.tSalesOrder2 x WHERE x.SalesOrderID1 = a.SalesOrderID1) AS Lines
+				        (SELECT COUNT(*) FROM dbo.tSalesOrder2 x WHERE x.SalesOrderID1 = a.SalesOrderID1) AS Lines,
+				        (SELECT COUNT(*) FROM dbo.tSalesOrder2 x WHERE x.SalesOrderID1 = a.SalesOrderID1 AND x.StatusProses <> 8) AS Open
 				 FROM dbo.tSalesOrder1 a WITH (UPDLOCK)
 				 LEFT JOIN dbo.mMember m ON m.MemberID = a.MemberID
-				 WHERE a.MemberID = @memberId AND a.SalesOrderID1 = @soId AND a.StatusProses = 0 AND a.UserCreate = @user`
+				 WHERE a.MemberID = @memberId AND a.SalesOrderID1 = @soId AND ${scope}`
 			)
 		).recordset[0] as Record<string, unknown> | undefined;
 		if (!head) return { ok: false, error: 'Sales order tidak ditemukan atau sudah diproses.' };
 		if (n(head.Lines) <= 0) return { ok: false, error: 'Detail Item belum ada, periksa kembali.' };
+		// The Surat Jalan process takes only the lines that are not Lost Order; with none left it would
+		// end up GAGAL PROSES, so say so now.
+		if (from === 'monitoring' && n(head.Open) <= 0) return { ok: false, error: 'Semua item sudah Lost Order — pakai Lost Order untuk SO ini.' };
 
 		let orderId = s(head.OrderID) || '-';
 		if (orderId === '-') {
@@ -303,11 +326,46 @@ export async function prosesSo(memberId: number, user: string, soId: number): Pr
 			.input('orderId', sql.VarChar(25), orderId)
 			.query(
 				`UPDATE dbo.tSalesOrder1 SET OrderID = @orderId, StatusProses = 1, StatusPriority = 9, UserDelete = @user, DateDelete = GETDATE()
-				 WHERE MemberID = @memberId AND SalesOrderID1 = @soId AND StatusProses = 0`
+				 WHERE MemberID = @memberId AND SalesOrderID1 = @soId AND ${scope.replace(/a\./g, '')}`
 			);
 		if ((r.rowsAffected[0] ?? 0) !== 1) return { ok: false, error: 'Gagal proses dokumen ini, periksa kembali.' };
 		return { ok: true, orderId };
 	});
+}
+
+/*
+ * "Lost Order" of Monitoring Proses Sales Order. The old buttons had no SQL behind them; the
+ * meaning is the one sp_autoproses_salesorder_suratjalan writes down: StatusProses 8 = LostOrder,
+ * on the order (it leaves the monitoring list and is never turned into a Surat Jalan) or on one
+ * line (the process checks and ships only the other lines, after a Reproses).
+ */
+
+/** The whole order is lost: StatusProses 8. Its lines are left as they were. */
+export async function lostOrderSo(memberId: number, user: string, soId: number): Promise<boolean> {
+	const rows = await queryWith<{ affected: number }>(
+		`UPDATE dbo.tSalesOrder1 SET StatusProses = 8, UserEdit = @user, DateEdit = GETDATE()
+		 WHERE MemberID = @memberId AND SalesOrderID1 = @soId AND StatusProses BETWEEN 2 AND 7;
+		 SELECT @@ROWCOUNT AS affected;`,
+		{ memberId, user, soId }
+	);
+	return n(rows[0]?.affected) > 0;
+}
+
+/**
+ * One line lost (8), or taken back (0 = STOK N/A, which the process checks again on the next run).
+ * Only lines of an order still on the monitoring list.
+ */
+export async function lostOrderLine(memberId: number, user: string, soId: number, lineId: number, lost: boolean): Promise<boolean> {
+	const rows = await queryWith<{ affected: number }>(
+		`UPDATE x SET StatusProses = @to, UserEdit = @user, DateEdit = GETDATE()
+		 FROM dbo.tSalesOrder2 x
+		 INNER JOIN dbo.tSalesOrder1 a ON a.SalesOrderID1 = x.SalesOrderID1
+		 WHERE a.MemberID = @memberId AND a.SalesOrderID1 = @soId AND a.StatusProses BETWEEN 2 AND 7
+		   AND x.SalesOrderID2 = @lineId AND ${lost ? 'x.StatusProses <> 8' : 'x.StatusProses = 8'};
+		 SELECT @@ROWCOUNT AS affected;`,
+		{ memberId, user, soId, lineId, to: lost ? 8 : 0 }
+	);
+	return n(rows[0]?.affected) > 0;
 }
 
 /* --------------------------------------------------------------------------------------------- */
@@ -337,6 +395,7 @@ export async function listSoLines(memberId: number, soId: number): Promise<SoLin
 		pot: n(r.Pot),
 		netto: n(r.Netto),
 		sisaStokAkhir: n(r.SisaStokAkhir),
+		statusProses: n(r.StatusProses),
 		pot1: n(r.Pot1),
 		pot2: n(r.Pot2),
 		pot3: n(r.Pot3),

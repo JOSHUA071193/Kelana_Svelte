@@ -17,6 +17,23 @@ export const DARI: Option[] = [
 	{ value: 'N', label: 'NETTO' }
 ];
 
+/** Monitoring Proses Sales Order: why the Surat Jalan process held an order back. */
+export const STATUS_PROSES_MONITORING: Option[] = [
+	{ value: '2', label: 'STOK N/A' },
+	{ value: '3', label: 'KREDIT LIMIT' },
+	{ value: '4', label: 'DUE DATE' },
+	{ value: '7', label: 'GAGAL PROSES' }
+];
+
+/** A line's own Status Proses on the monitoring detail. */
+export const STATUS_PROSES_LINE: Option[] = [
+	{ value: '0', label: 'STOK N/A' },
+	{ value: '1', label: 'OK' },
+	{ value: '8', label: 'LOST ORDER' }
+];
+
+export const statusLabel = (list: Option[], v: number) => list.find((o) => o.value === String(v))?.label ?? String(v);
+
 export interface SalesOrder {
 	/** SalesOrderID1. */
 	id: string;
@@ -25,6 +42,7 @@ export interface SalesOrder {
 	tgl: string;
 	orderReff: string;
 	statusOrder: string;
+	statusProses: number;
 	divisiId: string;
 	namaDivisi: string;
 	salesmanId: string;
@@ -33,6 +51,8 @@ export interface SalesOrder {
 	customerName: string;
 	gudangId: string;
 	namaGudang: string;
+	prinsipalId: string;
+	currId: string;
 	ppn: number;
 	pot: number;
 	keterangan: string;
@@ -55,6 +75,7 @@ export interface SoLine {
 	pot: number;
 	netto: number;
 	sisaStokAkhir: number;
+	statusProses: number;
 	pot1: number;
 	pot2: number;
 	pot3: number;
