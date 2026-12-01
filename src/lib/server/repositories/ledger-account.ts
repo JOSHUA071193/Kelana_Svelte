@@ -3,13 +3,18 @@ import { buildFilterSql, buildOrderBy, type SqlColumnMap } from '$lib/server/ser
 import type { PaginatedResult, PaginationParams } from '$lib/types';
 
 /**
- * AP › Daftar Supplier (COT Master2: mSupplier0 / mSupplier1) — `dbo.mAccount` where
- * AccountTipe = 'AP', the supplier ledger accounts. The old page only lists them: New, Edit and
- * Delete are hidden (roles "xxx"); the accounts are kept in step with Purchase › Supplier by
- * "Sinchronisasi Data" (sp_check_mSupplier).
+ * The AR / AP ledger accounts — `dbo.mAccount` where AccountTipe = 'AR' or 'AP':
+ *
+ *   AR › Daftar Customer (COT Master1: mCustomer0/1)  synced from mCustomer by sp_check_mCustomer
+ *   AP › Daftar Supplier (COT Master2: mSupplier0/1)  synced from mSupplier by sp_check_mSupplier
+ *
+ * The old pages only list them: New, Edit and Delete are hidden (roles "xxx"); the accounts are
+ * kept in step with the Sales / Purchase master by "Sinchronisasi Data".
  */
 
-export interface ApSupplier {
+export type LedgerTipe = 'AR' | 'AP';
+
+export interface LedgerAccount {
 	/** AccountID. */
 	id: string;
 	accountNo: string;
@@ -24,7 +29,13 @@ export interface ApSupplier {
 	aktif: boolean;
 }
 
-const BASE = `FROM dbo.mAccount a WHERE a.MemberID = @memberId AND a.AccountTipe = 'AP'`;
+/** The master each ledger copies from, and the old procedure that does it. */
+const SOURCE: Record<LedgerTipe, { table: string; key: string; sp: string }> = {
+	AR: { table: 'dbo.mCustomer', key: 'CustomerID', sp: 'dbo.sp_check_mCustomer' },
+	AP: { table: 'dbo.mSupplier', key: 'SupplierID', sp: 'dbo.sp_check_mSupplier' }
+};
+
+const BASE = `FROM dbo.mAccount a WHERE a.MemberID = @memberId AND a.AccountTipe = @tipe`;
 
 const COLUMN_MAP: SqlColumnMap = {
 	accountNo: 'a.AccountNo',
@@ -41,11 +52,11 @@ const SEARCH = ['a.AccountNo', 'a.AccountName', 'a.Address', 'a.City', 'a.Telp',
 const s = (v: unknown) => (v == null ? '' : String(v).trim());
 const escapeLike = (v: string) => v.replace(/[\\%_[\]]/g, (ch) => '\\' + ch);
 
-/** mSupplier1 grid1 (old order AccountNo). */
-export async function listApSupplier(memberId: number, params: PaginationParams): Promise<PaginatedResult<ApSupplier>> {
+/** mCustomer1 / mSupplier1 grid1 (old order AccountNo). */
+export async function listLedgerAccounts(tipe: LedgerTipe, memberId: number, params: PaginationParams): Promise<PaginatedResult<LedgerAccount>> {
 	const filter = buildFilterSql(params.filters, COLUMN_MAP);
 	const clauses = [...filter.clauses];
-	const bound: Record<string, unknown> = { memberId, ...filter.params };
+	const bound: Record<string, unknown> = { memberId, tipe, ...filter.params };
 	const search = params.search?.trim();
 	if (search) {
 		bound.search = `%${escapeLike(search)}%`;
@@ -84,24 +95,25 @@ export async function listApSupplier(memberId: number, params: PaginationParams)
 	};
 }
 
-/** Suppliers of Purchase › Supplier that have no AP account yet (what a sync would add). */
-export async function countUnsynced(memberId: number): Promise<number> {
+/** Customers / suppliers of the master that have no ledger account yet (what a sync would add). */
+export async function countUnsynced(tipe: LedgerTipe, memberId: number): Promise<number> {
+	const src = SOURCE[tipe];
 	const r = await queryWith<{ n: number }>(
-		`SELECT COUNT(*) AS n FROM dbo.mSupplier s
+		`SELECT COUNT(*) AS n FROM ${src.table} s
 		 WHERE s.MemberID = @memberId
-		   AND NOT EXISTS (SELECT 1 FROM dbo.mAccount a WHERE a.MemberID = @memberId AND a.AccountTipe = 'AP' AND a.AccountNo = s.SupplierID)`,
-		{ memberId }
+		   AND NOT EXISTS (SELECT 1 FROM dbo.mAccount a WHERE a.MemberID = @memberId AND a.AccountTipe = @tipe AND a.AccountNo = s.${src.key})`,
+		{ memberId, tipe }
 	);
 	return Number(r[0]?.n ?? 0);
 }
 
 /**
- * "Sinchronisasi Data": the old stored procedure itself, which adds an AP account for every
- * supplier without one and copies name, address, city, phone, fax, NPWP and status onto the
- * existing ones — all within the member it is given.
+ * "Sinchronisasi Data": the old stored procedure itself, which adds a ledger account for every
+ * customer / supplier without one and copies name, address, city, phone, fax, NPWP (for AR also
+ * the tax address) and status onto the existing ones — all within the member it is given.
  */
-export async function syncApSupplier(memberId: number): Promise<{ added: number }> {
-	const before = await countUnsynced(memberId);
-	await queryWith(`EXEC dbo.sp_check_mSupplier @memberId`, { memberId });
-	return { added: before - (await countUnsynced(memberId)) };
+export async function syncLedger(tipe: LedgerTipe, memberId: number): Promise<{ added: number }> {
+	const before = await countUnsynced(tipe, memberId);
+	await queryWith(`EXEC ${SOURCE[tipe].sp} @memberId`, { memberId });
+	return { added: before - (await countUnsynced(tipe, memberId)) };
 }
