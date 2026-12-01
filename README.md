@@ -91,7 +91,11 @@ AP › Daftar Supplier (`mAccount` tipe AP) belum.
 View Kredit Limit (popup per customer, Edit KL Rp.) dan Refresh Kredit Limit (tambah baris 0 untuk customer
 aktif yang belum punya, seperti sp_generate_customer_kreditlimit).
 
-Belum: Rencana Kunjungan, Daftar Perkiraan, dan grid "harga per prinsipal" di Tipe Harga.
+**Rencana Kunjungan Salesman** (Sales119, `mSalesmanKunjungan`, hari 2=Senin … 7=Sabtu): daftar salesman dengan
+jumlah kunjungan per hari; klik kanan → View (popup per hari, Delete) dan + Hari Senin … Sabtu (centang customer
+dari MasterList salesman, Proses Rencana). Di COT menu ini disembunyikan (roles "xxx").
+
+Belum: Daftar Perkiraan, dan grid "harga per prinsipal" di Tipe Harga.
 
 Inti yang sudah jalan: login, sidebar menu dari DB + hak akses per user, Manajemen User,
 Divisi (+ template menu), Modul & Sub Modul, profil, tema, chat, PWA.
