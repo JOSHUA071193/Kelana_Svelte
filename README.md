@@ -45,11 +45,13 @@ Saldo Gudang dari `TF_Produk_Gudang_RB`). Proses Generate Surat Jalan = `sp_Appr
 
 **Kwitansi Penjualan** (Sales › Transaksi, `/sales/kwitansi`, Sales220, `tKwitansi1/2`): tiga tab. *Kwitansi - Uang Muka* dan *Kwitansi - Tagihan Piutang* berisi draft (StatusProses 0): Tambah / Edit / Delete / Proses. Uang Muka memilih uang muka customer (`tAR_TRANS` TipeTrans 01); Tagihan setelah disimpan tetap terbuka untuk menambah invoice (`sp_kwitansi_daftar`: faktur customer yang belum masuk kwitansi mana pun, nilai boleh dikurangi untuk bayar sebagian). Proses = `sp_kwitansi_proses`: nomor `nnn/<Initial>/KWT/<bulan romawi>/<tahun>`, Tagihan wajib punya total > 0, Uang Muka mendapat satu baris invoice. *Cetak Kwitansi* (StatusProses 1): Lihat Data dan Cetak Form 1 (dengan NPWP & rekening bank) / Form 2 di `/sales/kwitansi/cetak/<id>?form=` (halaman cetak A4 di luar layout app, data `sp_rpt_kwi_cetak`: tanggal & terbilang dari `uf_tanggal_indo` / `uf_terbilang`). COT menulis MemberID 1 dan join customer tanpa member; di sini semuanya per member.
 
+**Retur Penjualan** (Sales › Transaksi, `/sales/retur`, Sales214, `tSalesRetur1/2`): retur = baris `tSJ1` StatusKembali R dengan item di `tSJ2` (TipeTrans +, masuk gudang RETUR-BJ; stok dihitung trigger tSJ2). Tab Retur Penjualan (draft): Tambah (Divisi, Salesman, Customer, Sales Order customer yang sudah selesai → Order Reff & Curr), Edit (Tanggal/PPN/Pot/Keterangan), Delete, item (Qty Besar + Kecil, Pot 1–5 Netto/Bruto, `computeRetur`), dan Proses Approved Dokumen (`sp_Approved_SalesRetur`: nomor `<Initial>/yyMM/RTS/nnnn`, faktur retur `tAR_TRANS` TipeTrans 52 `…/FKR/nnnn` + `tAR_TRANS_Detail`, jatuh tempo + UmurFaktur customer). Tab History: popup detail. Catatan: SP COT tidak mengisi `tAR_TRANS_Detail.IDProduk` (NOT NULL) sehingga gagal; di sini diisi dari tSJ2.
+
 ## Modul (dari Web.Sitemap COT)
 
 | Modul | Menu | Sudah dibangun |
 |---|---|---|
-| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group; Transaksi: Generate Sales Order, Monitoring Proses Sales Order, Faktur Penjualan, Kwitansi Penjualan |
+| Sales | 24 | Master: Barang, Customer, Salesman & Teknisi, Link Salesman, MasterList Customer-Salesman, Group Barang & Divisi, Supervisor, Area, Tipe Harga, Segment/Tipe/Group; Transaksi: Generate Sales Order, Monitoring Proses Sales Order, Faktur Penjualan, Kwitansi Penjualan, Retur Penjualan |
 | Purchase | 11 | Master: Prinsipal (sama dengan Inventory), Supplier, Barang |
 | Inventory | 19 | Master: Gudang, Prinsipal, Ekspedisi |
 | Piutang (AR) | 12 | – |

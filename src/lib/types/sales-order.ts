@@ -138,6 +138,14 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
  */
 export function computeLine(l: LineInput): { qty: number; kotor: number; pot: number; netto: number } {
 	const kotor = r2(l.qty3 * l.hrgKecil);
+	return { qty: l.qty3, ...applyPotongan(kotor, l) };
+}
+
+/** The tiered potongan of the old Calculate rules (Sales Order, Retur), from a line's Kotor. */
+export function applyPotongan(
+	kotor: number,
+	l: Pick<LineInput, 'pot1' | 'pot2' | 'pot3' | 'pot4' | 'pot5' | 'pot2Netto' | 'pot3Netto' | 'pot4Netto' | 'pot5Netto'>
+): { kotor: number; pot: number; netto: number } {
 	const p1 = r2(kotor * l.pot1 * 0.01);
 	let netto = r2(kotor - p1);
 	const next = (pct: number, dari: string) => r2((dari === 'B' ? kotor : netto) * pct * 0.01);
@@ -149,5 +157,5 @@ export function computeLine(l: LineInput): { qty: number; kotor: number; pot: nu
 	netto = r2(kotor - p1 - p2 - p3 - p4);
 	const p5 = next(l.pot5, l.pot5Netto);
 	const pot = Math.round(p1 + p2 + p3 + p4 + p5);
-	return { qty: l.qty3, kotor, pot, netto: r2(kotor - pot) };
+	return { kotor, pot, netto: r2(kotor - pot) };
 }
