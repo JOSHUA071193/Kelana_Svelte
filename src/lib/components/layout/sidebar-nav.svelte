@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import type { ModuleGroup, MenuGroupLevel } from '$lib/types';
 	import { MENU_GROUP_LABEL, MENU_GROUP_ORDER } from '$lib/types';
@@ -19,6 +20,11 @@
 	let search = $state('');
 	let collapsedModules = $state(new Set<string>());
 	let collapsedGroups = $state(new Set<string>());
+	/**
+	 * Parent menus (Sales Order › Generate / Monitoring) start folded so long modules stay short;
+	 * the one holding the open page starts unfolded. A click flips that default.
+	 */
+	let flippedParents = $state(new Set<string>());
 
 	function isActive(path: string) {
 		const current = page.url.pathname;
@@ -29,6 +35,12 @@
 		const next = new Set(collapsedModules);
 		next.has(key) ? next.delete(key) : next.add(key);
 		collapsedModules = next;
+	}
+
+	function toggleParent(key: string) {
+		const next = new Set(flippedParents);
+		next.has(key) ? next.delete(key) : next.add(key);
+		flippedParents = next;
 	}
 
 	function toggleGroup(key: string) {
@@ -97,11 +109,15 @@
 	// --- Collapsed (icon-rail) flyout: hovering/focusing a module icon peeks its full menu ---
 	let flyoutModuleKey = $state<string | null>(null);
 	let flyoutPos = $state({ top: 0, left: 0 });
+	/** The hovered icon's top; the flyout starts there but moves up to stay on screen. */
+	let flyoutAnchor = 0;
+	let flyoutEl = $state<HTMLElement | null>(null);
 	let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
 	function openFlyout(key: string, target: HTMLElement) {
 		clearTimeout(closeTimer);
 		const rect = target.getBoundingClientRect();
+		flyoutAnchor = rect.top;
 		flyoutPos = { top: rect.top, left: rect.right + 8 };
 		flyoutModuleKey = key;
 	}
@@ -121,6 +137,24 @@
 		flyoutModuleKey = null;
 		onNavigate?.();
 	}
+
+	/** Keep the whole flyout in the window (capped at the window height, it scrolls past that). */
+	$effect(() => {
+		const el = flyoutEl;
+		if (!el) return;
+		const fit = () => {
+			const top = Math.max(8, Math.min(flyoutAnchor, window.innerHeight - el.offsetHeight - 8));
+			if (top !== flyoutPos.top) flyoutPos = { ...flyoutPos, top };
+		};
+		untrack(fit);
+		const ro = new ResizeObserver(fit);
+		ro.observe(el);
+		window.addEventListener('resize', fit);
+		return () => {
+			ro.disconnect();
+			window.removeEventListener('resize', fit);
+		};
+	});
 
 	let flyoutGroup = $derived(menu.find((g) => g.key === flyoutModuleKey) ?? null);
 </script>
@@ -149,11 +183,13 @@
 			{@render menuLink(node.item, onclick, extra)}
 		{:else}
 			{@const parentKey = `parent:${node.item.key}`}
-			{@const parentOpen = isSearching || !collapsedGroups.has(parentKey)}
+			{@const holdsPage = node.children.some((c) => isActive(c.path))}
+			{@const parentOpen = isSearching || holdsPage !== flippedParents.has(parentKey)}
 			<button
 				type="button"
 				title={node.item.label}
-				onclick={() => toggleGroup(parentKey)}
+				aria-expanded={parentOpen}
+				onclick={() => toggleParent(parentKey)}
 				class={cn(
 					'flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[13px] font-normal transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
 					extra,
@@ -289,7 +325,8 @@
 	{@const byLevel = groupByLevel(flyoutGroup)}
 	{@const ungrouped = byLevel.get(0) ?? []}
 	<div
-		class="fixed z-50 w-56 rounded-lg border border-sidebar-border bg-sidebar p-2 text-sidebar-foreground shadow-lg"
+		bind:this={flyoutEl}
+		class="fixed z-50 max-h-[calc(100svh-1rem)] w-56 overflow-y-auto rounded-lg border border-sidebar-border bg-sidebar p-2 text-sidebar-foreground shadow-lg scrollbar-thin"
 		style={`top: ${flyoutPos.top}px; left: ${flyoutPos.left}px;`}
 		onmouseenter={keepFlyoutOpen}
 		onmouseleave={scheduleCloseFlyout}
