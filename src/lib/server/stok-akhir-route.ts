@@ -19,7 +19,7 @@ export interface StokAkhirPageData {
 	result: PaginatedResult<StokAkhirRow> & { totals: { qtyAkhir: number } };
 }
 
-const empty = { rows: [], total: 0, page: 1, pageSize: 20, totalPages: 1, totals: { qtyAkhir: 0 } };
+const empty = { rows: [], total: 0, page: 1, pageSize: 5, totalPages: 1, totals: { qtyAkhir: 0 } };
 
 function pickGudang(url: URL, gudang: GudangBj[]): string {
 	const asked = url.searchParams.get('gudang') ?? '';
@@ -31,7 +31,7 @@ export async function stokAkhirLoad({ url, locals }: ServerLoadEvent): Promise<S
 	const memberId = await getMemberId(locals.user.username);
 	const [member, gudang] = await Promise.all([getMemberInfo(memberId), listGudangBj(memberId)]);
 	const gudangId = pickGudang(url, gudang);
-	const result = gudangId ? await listStokAkhir(memberId, gudangId, parseTableParams(url, '', 20)) : empty;
+	const result = gudangId ? await listStokAkhir(memberId, gudangId, parseTableParams(url, '', 5)) : empty;
 	return { memberId, member, gudang, gudangId, result };
 }
 
