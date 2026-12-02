@@ -39,6 +39,7 @@
 				{ "nama": "Generate Purchase Order", "path": "/purchase/generate-po", "level": 2, "urutan": 100, "cot": "Purchase21.aspx" },
 				{ "nama": "Generate Uang Muka Pembelian", "path": "/purchase/uang-muka", "level": 2, "urutan": 110, "cot": "Purchase24.aspx" },
 				{ "nama": "Penerimaan Pembelian Barang", "path": "/purchase/penerimaan", "level": 2, "urutan": 120, "cot": "Purchase22.aspx" },
+				{ "nama": "PIB Import", "path": "/purchase/pib", "level": 2, "urutan": 125, "cot": "PIB11.aspx" },
 				{ "nama": "Akuisisi Faktur Pembelian", "path": "/purchase/akuisisi-faktur", "level": 2, "urutan": 130, "cot": "Purchase25.aspx" },
 				{ "nama": "Closing Purchase Order", "path": "/purchase/closing-po", "level": 2, "urutan": 140, "cot": "Purchase26.aspx" },
 				{ "nama": "Pengeluaran Retur Pembelian", "path": "/purchase/retur", "level": 2, "urutan": 150, "cot": "Purchase23.aspx" },
