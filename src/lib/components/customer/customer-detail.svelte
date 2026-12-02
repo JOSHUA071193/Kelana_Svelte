@@ -18,6 +18,8 @@
 	import Ban from '@lucide/svelte/icons/ban';
 	import Trash from '@lucide/svelte/icons/trash-2';
 	import UserRoundCog from '@lucide/svelte/icons/user-round-cog';
+	import FileText from '@lucide/svelte/icons/file-text';
+	import Download from '@lucide/svelte/icons/download';
 	import { formatNumber } from '$lib/format';
 	import type { CustomerDetail, Option } from '$lib/types/customer';
 
@@ -27,7 +29,16 @@
 	type Limit = CustomerDetail['kreditLimit'][number];
 	type Log = CustomerDetail['log'][number];
 
-	let tab = $state<'kontak' | 'limit' | 'log'>('kontak');
+	let tab = $state<'kontak' | 'limit' | 'log' | 'berkas'>('kontak');
+
+	/* Berkas - Call: thumbnails for images, a file link otherwise; click opens the preview. */
+	type Berkas = CustomerDetail['berkas'][number];
+	const berkasUrl = (b: Berkas, download = false) => `/sales/master/customer/berkas/${b.id}${download ? '?download=1' : ''}`;
+	const isImage = (b: Berkas) => /^image\/(jpeg|png|gif|webp)$/i.test(b.contentType);
+	let preview = $state<Berkas | null>(null);
+	let previewOpen = $state(false);
+	/* Files the mobile server keeps out of reach show a placeholder instead of a broken image. */
+	let broken = $state<Record<string, boolean>>({});
 
 	/* One dialog for every detail form; `mode` says which fields it shows and which action it posts to. */
 	type Mode = { kind: 'kontak'; row: Kontak | null } | { kind: 'limit'; row: Limit } | { kind: 'log'; row: Log | null } | { kind: 'salesman' };
@@ -98,7 +109,7 @@
 
 <div class="flex items-end justify-between gap-2 border-b">
 	<nav class="flex gap-1">
-		{#each [['kontak', `Kontak Person (${detail.kontak.length})`], ['limit', `Kredit Limit per Prinsipal (${detail.kreditLimit.length})`], ['log', `Log Customer (${detail.log.length})`]] as [key, label] (key)}
+		{#each [['kontak', `Kontak Person (${detail.kontak.length})`], ['limit', `Kredit Limit per Prinsipal (${detail.kreditLimit.length})`], ['log', `Log Customer (${detail.log.length})`], ['berkas', `Berkas - Call (${detail.berkas.length})`]] as [key, label] (key)}
 			<button
 				type="button"
 				onclick={() => (tab = key as typeof tab)}
@@ -111,7 +122,7 @@
 			</button>
 		{/each}
 	</nav>
-	{#if tab !== 'limit'}
+	{#if tab === 'kontak' || tab === 'log'}
 		<Button size="sm" class="mb-1" onclick={() => openForm(tab === 'kontak' ? { kind: 'kontak', row: null } : { kind: 'log', row: null })}>
 			<Plus />
 			Tambah
@@ -130,7 +141,9 @@
 	</ContextMenu.Content>
 {/snippet}
 
-<p class="mt-2 text-xs text-muted-foreground">Klik kanan baris untuk Edit; klik dua kali juga membuka Edit.</p>
+<p class="mt-2 text-xs text-muted-foreground">
+	{tab === 'berkas' ? 'Berkas yang dikirim dari aplikasi mobile saat kunjungan (Call). Klik berkas untuk melihatnya.' : 'Klik kanan baris untuk Edit; klik dua kali juga membuka Edit.'}
+</p>
 <div class="overflow-x-auto">
 	<table class="w-full text-sm">
 		{#if tab === 'kontak'}
@@ -208,7 +221,7 @@
 					</tr>
 				</tfoot>
 			{/if}
-		{:else}
+		{:else if tab === 'log'}
 			<thead>
 				<tr class="border-b text-left text-muted-foreground">
 					<th class="px-3 py-2 font-medium">Log</th><th class="px-3 py-2 font-medium">User Input</th>
@@ -251,9 +264,82 @@
 					<tr><td colspan="5" class="px-3 py-6 text-center text-muted-foreground">Belum ada log.</td></tr>
 				{/each}
 			</tbody>
+		{:else if tab === 'berkas'}
+			<thead>
+				<tr class="border-b text-left text-muted-foreground">
+					<th class="px-3 py-2 font-medium">User Name</th><th class="px-3 py-2 font-medium">Foto</th>
+					<th class="px-3 py-2 font-medium">Tgl Upload File</th><th class="px-3 py-2 font-medium">Judul Aktivitas</th>
+					<th class="px-3 py-2 font-medium">Deskripsi</th><th class="px-3 py-2 font-medium">Tanggal Rencana</th>
+				</tr>
+			</thead>
+			<tbody>
+				{#each detail.berkas as b (b.id)}
+					<tr class="border-b align-top last:border-0 hover:bg-muted/50">
+						<td class="px-3 py-2">{b.userName}</td>
+						<td class="px-3 py-2">
+							{#if !b.hasFile}
+								<span class="text-muted-foreground">-</span>
+							{:else}
+								<button
+									type="button"
+									class="flex items-center gap-1.5 text-left text-primary hover:underline"
+									onclick={() => {
+										preview = b;
+										previewOpen = true;
+									}}
+								>
+									{#if isImage(b) && !broken[b.id]}
+										<img
+											src={berkasUrl(b)}
+											alt={b.fileName}
+											loading="lazy"
+											class="h-12 w-16 rounded border object-cover"
+											onerror={() => (broken[b.id] = true)}
+										/>
+									{:else}
+										<FileText class="size-4 shrink-0" /><span class="max-w-40 truncate" title={b.fileName}>{b.fileName || 'Berkas'}</span>
+									{/if}
+								</button>
+							{/if}
+						</td>
+						<td class="px-3 py-2 whitespace-nowrap">{b.tglUpload || '-'}</td>
+						<td class="px-3 py-2">{b.judul || '-'}</td>
+						<td class="px-3 py-2 whitespace-pre-line">{b.deskripsi || '-'}</td>
+						<td class="px-3 py-2 whitespace-nowrap">{b.tglRencana || '-'}</td>
+					</tr>
+				{:else}
+					<tr><td colspan="6" class="px-3 py-6 text-center text-muted-foreground">Belum ada berkas dari aplikasi mobile.</td></tr>
+				{/each}
+			</tbody>
 		{/if}
 	</table>
 </div>
+
+<Dialog.Root bind:open={previewOpen}>
+	<Dialog.Content class="sm:max-w-3xl">
+		<Dialog.Header>
+			<Dialog.Title>Berkas - Call</Dialog.Title>
+			<Dialog.Description>
+				{preview?.userName} · {preview?.tglUpload}{#if preview?.judul} · {preview.judul}{/if}
+			</Dialog.Description>
+		</Dialog.Header>
+		{#if preview}
+			{#if isImage(preview) && !broken[preview.id]}
+				<img src={berkasUrl(preview)} alt={preview.fileName} class="max-h-[70vh] w-full rounded-md object-contain" />
+			{:else if /pdf$/i.test(preview.contentType)}
+				<iframe src={berkasUrl(preview)} title={preview.fileName} class="h-[70vh] w-full rounded-md border"></iframe>
+			{:else}
+				<p class="text-sm text-muted-foreground">
+					{broken[preview.id] ? 'File tidak bisa dibuka dari server ini.' : 'Pratinjau tidak tersedia untuk jenis file ini.'}
+				</p>
+			{/if}
+			{#if preview.deskripsi}<p class="text-sm whitespace-pre-line">{preview.deskripsi}</p>{/if}
+			<Dialog.Footer>
+				<Button variant="outline" href={berkasUrl(preview, true)}><Download />Unduh</Button>
+			</Dialog.Footer>
+		{/if}
+	</Dialog.Content>
+</Dialog.Root>
 
 <Dialog.Root bind:open={formOpen}>
 	<Dialog.Content class="sm:max-w-lg">

@@ -91,7 +91,9 @@ karena barang dirujuk SO/SJ/PO/stok.
 seperti COT, ID otomatis `CUST0`+nomor, isian awal sesuai aturan `New` COT, email huruf kecil.
 Hapus = nonaktifkan. Klik baris → Kontak Person (tambah/edit/non aktif), Kredit Limit per Prinsipal (edit
 nominal), Log (tambah/edit; hapus khusus admin) dan "Pindah Salesman" (customer tanpa salesman
-ikut dibuatkan barisnya). Belum: foto aktivitas mobile.
+ikut dibuatkan barisnya), plus tab **Berkas - Call** (COT `ReportMobile_04`, `tAbsen3`): berkas yang dikirim
+aplikasi mobile saat kunjungan, baca saja; gambar tampil sebagai thumbnail, PDF di popup. File dibaca dari
+`MOBILE_FILES_DIR` (folder share `Kelana_Doc`, lihat DEPLOY.md).
 
 Field master bisa berupa pilihan dari master lain (`lookup`, mis. Divisi & Supervisor di Salesman — grid
 menampilkan namanya), PIN (`password`: tidak pernah dikirim ke browser, kosong saat edit = tetap),
@@ -137,5 +139,8 @@ termasuk alamat pajak).
 
 Inti yang sudah jalan: login, sidebar menu dari DB + hak akses per user, Manajemen User,
 Divisi (+ template menu), Modul & Sub Modul, profil, tema, chat, PWA.
+
+Branding: logo & ikon PWA/favicon memakai logo KA dari kop surat KELANA (`static/icons`), background login
+= gambar home COT (`static/images/login-bg.jpg`).
 
 Deploy ke IIS: lihat `DEPLOY.md` (masih memakai nama site/path PNU — sesuaikan dulu).

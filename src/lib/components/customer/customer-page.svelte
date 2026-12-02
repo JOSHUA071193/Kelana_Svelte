@@ -184,14 +184,14 @@
 </div>
 
 <p class="mt-2 text-xs text-muted-foreground">
-	Klik kanan customer → <strong>View</strong> untuk Kontak Person, Kredit Limit per Prinsipal, Log dan Pindah Salesman.
+	Klik kanan customer → <strong>View</strong> untuk Kontak Person, Kredit Limit per Prinsipal, Log, Berkas - Call dan Pindah Salesman.
 </p>
 
 <Dialog.Root bind:open={viewOpen} onOpenChange={onViewChange}>
 	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-5xl">
 		<Dialog.Header>
 			<Dialog.Title>View Customer</Dialog.Title>
-			<Dialog.Description>Kontak Person, Kredit Limit per Prinsipal dan Log Customer.</Dialog.Description>
+			<Dialog.Description>Kontak Person, Kredit Limit per Prinsipal, Log Customer dan Berkas - Call.</Dialog.Description>
 		</Dialog.Header>
 		{#if data.detail && !viewLoading}
 			<CustomerDetail detail={data.detail} salesmen={data.salesmen} canDeleteLog={data.canDeleteLog} />

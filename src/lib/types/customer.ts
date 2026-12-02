@@ -68,6 +68,22 @@ export interface CustomerDetail {
 	kontak: { id: string; kontakPerson: string; phone: string; jabatan: string; email: string; aktif: boolean }[];
 	kreditLimit: { id: string; prinsipalId: string; namaPrinsipal: string; kreditLimit: number }[];
 	log: { id: string; keterangan: string; userCreate: string; dateCreate: string; userEdit: string; dateEdit: string }[];
+	/** Files sent from the mobile app on a "Call" visit (COT ReportMobile_04 / tAbsen3). */
+	berkas: CustomerBerkas[];
+}
+
+export interface CustomerBerkas {
+	/** AbsenID3. */
+	id: string;
+	userName: string;
+	tglUpload: string;
+	tglRencana: string;
+	judul: string;
+	deskripsi: string;
+	fileName: string;
+	contentType: string;
+	/** False when the mobile app sent a record without a file. */
+	hasFile: boolean;
 }
 
 export const TIPE_PEMBAYARAN: Option[] = [
