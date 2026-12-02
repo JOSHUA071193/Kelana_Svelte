@@ -49,15 +49,14 @@
 	<title>Login — KELANA ERP System</title>
 </svelte:head>
 
-<div class="min-h-svh w-full relative overflow-hidden flex items-center justify-center p-4">
+<div class="min-h-svh w-full relative overflow-hidden flex items-center justify-center p-4 lg:justify-end lg:pr-[8vw]">
 	<!--
-		Login background image.
-		To change the picture, just replace the file at static/images/login-bg.png
-		with your own image — keep the same file name, or update the `src` below
-		if you use a different name/extension.
+		Login background: the COT home picture (PowerONE Distribution / PT. Jaya Kelana Abadi
+		Indonesia), static/images/login-bg.jpg. Its brand text sits on the left, so on wide
+		screens the card moves right and the shade stays light.
 	-->
-	<img src="/images/login-bg.png" alt="" class="absolute inset-0 h-full w-full object-cover" />
-	<div class="absolute inset-0 bg-black/50"></div>
+	<img src="/images/login-bg.jpg" alt="" class="absolute inset-0 h-full w-full object-cover object-left" />
+	<div class="absolute inset-0 bg-black/40 lg:bg-black/10"></div>
 
 	<Card class="relative z-10 w-full max-w-md shadow-xl">
 		<CardHeader>

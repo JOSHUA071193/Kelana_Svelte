@@ -27,7 +27,7 @@ const CACHE = `${CACHE_PREFIX}${version}`;
 const OFFLINE_PAGE = '/offline.html';
 
 // The login background is 2 MB and only shown signed-out; it loads normally instead.
-const SKIP = new Set(['/images/login-bg.png', '/robots.txt']);
+const SKIP = new Set(['/images/login-bg.jpg', '/robots.txt']);
 const PRECACHE = files.filter((path) => !SKIP.has(path));
 const PRECACHED = new Set(PRECACHE);
 /** This release's hashed app files — cached on first use. */
