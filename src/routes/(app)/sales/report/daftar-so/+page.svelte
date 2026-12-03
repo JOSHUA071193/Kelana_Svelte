@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PrintPreviewDialog from '$lib/components/shared/print-preview-dialog.svelte';
 	import { enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page as pageState } from '$app/state';
@@ -72,6 +73,7 @@
 		rangeOpen = true;
 	}
 
+	let preview = $state<string | null>(null);
 	const printUrl = $derived(`/sales/report/daftar-so/cetak?dari=${data.range.dari}&sampai=${data.range.sampai}`);
 </script>
 
@@ -82,7 +84,7 @@
 <PageHeader title="Daftar Sales Order">
 	{#snippet actions()}
 		<Button variant="outline" onclick={openRange}><CalendarRange /> Retrieve</Button>
-		<Button variant="outline" href={printUrl} target="_blank" rel="noopener"><Printer /> Print Laporan</Button>
+		<Button variant="outline" onclick={() => (preview = printUrl)}><Printer /> Print Laporan</Button>
 		<Button variant="outline" onclick={() => invalidateAll()}><RefreshCw /> Refresh</Button>
 	{/snippet}
 </PageHeader>
@@ -152,18 +154,15 @@
 			class="grid gap-4"
 			use:enhance={() => {
 				saving = true;
-				// Like COT, Retrieve also opens the report. The tab is opened now, inside the click,
-				// so the browser does not block it, and pointed at the report once the period is saved.
-				const tab = window.open('', '_blank');
+				// Like COT, Retrieve also opens the report: in the print-preview popup once the period is saved.
 				return async ({ result }) => {
 					saving = false;
 					if (result.type === 'success') {
 						const r = result.data as { dari: string; sampai: string };
 						rangeOpen = false;
-						if (tab) tab.location.href = `/sales/report/daftar-so/cetak?dari=${r.dari}&sampai=${r.sampai}`;
+						preview = `/sales/report/daftar-so/cetak?dari=${r.dari}&sampai=${r.sampai}`;
 						await go({ dari: r.dari, sampai: r.sampai }, ['page']);
 					} else {
-						tab?.close();
 						toast.error(result.type === 'failure' ? ((result.data?.error as string) ?? 'Terjadi kesalahan.') : 'Terjadi kesalahan.');
 					}
 				};
@@ -189,3 +188,5 @@
 		</form>
 	</Dialog.Content>
 </Dialog.Root>
+
+<PrintPreviewDialog bind:src={preview} title="Daftar Penjualan" />

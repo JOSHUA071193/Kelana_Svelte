@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PrintPreviewDialog from '$lib/components/shared/print-preview-dialog.svelte';
 	import { enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page as pageState } from '$app/state';
@@ -119,7 +120,8 @@
 		biaya = item.biayaImpor;
 		biayaOpen = true;
 	}
-	const printPo = (item: PurchaseOrder) => window.open(`/purchase/generate-po/cetak/${item.id}`, '_blank', 'noopener');
+	let preview = $state<string | null>(null);
+	const printPo = (item: PurchaseOrder) => (preview = `/purchase/generate-po/cetak/${item.id}`);
 
 	const detailTotal = (k: 'qty' | 'kotor' | 'pot' | 'netto') => data.lines.reduce((a, l) => a + l[k], 0);
 </script>
@@ -349,3 +351,5 @@
 		</Dialog.Content>
 	</Dialog.Root>
 {/if}
+
+<PrintPreviewDialog bind:src={preview} title="Purchase Order" />

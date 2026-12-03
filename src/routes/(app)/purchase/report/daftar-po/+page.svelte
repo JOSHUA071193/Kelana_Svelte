@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PrintPreviewDialog from '$lib/components/shared/print-preview-dialog.svelte';
 	import { enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page as pageState } from '$app/state';
@@ -76,6 +77,7 @@
 		periodeOpen = true;
 	}
 
+	let preview = $state<string | null>(null);
 	const printUrl = $derived(`/purchase/report/daftar-po/cetak?periode=${data.periode}`);
 	const badge = (s: string) =>
 		s === 'Open' ? 'bg-sky-500/15 text-sky-700 dark:text-sky-300' : s === 'Force Closing' ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300' : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
@@ -88,7 +90,7 @@
 <PageHeader title="Laporan Purchase Order">
 	{#snippet actions()}
 		<Button variant="outline" onclick={openPeriode}><CalendarRange /> Pilih Periode</Button>
-		<Button variant="outline" href={printUrl} target="_blank" rel="noopener"><Printer /> Print Laporan</Button>
+		<Button variant="outline" onclick={() => (preview = printUrl)}><Printer /> Print Laporan</Button>
 		<Button variant="outline" onclick={() => invalidateAll()}><RefreshCw /> Refresh</Button>
 	{/snippet}
 </PageHeader>
@@ -216,3 +218,5 @@
 		</form>
 	</Dialog.Content>
 </Dialog.Root>
+
+<PrintPreviewDialog bind:src={preview} title="Daftar Purchase Order" />

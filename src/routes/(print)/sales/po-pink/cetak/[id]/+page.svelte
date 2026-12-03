@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { autoPrint } from '$lib/print';
 	import Printer from '@lucide/svelte/icons/printer';
 
 	/**
@@ -19,10 +20,8 @@
 	});
 	const qty = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 0 });
 
-	onMount(() => {
-		const t = setTimeout(() => window.print(), 300);
-		return () => clearTimeout(t);
-	});
+	// Prints itself in its own tab; inside the print-preview popup the popup's Print button does it.
+	onMount(autoPrint);
 </script>
 
 <svelte:head>

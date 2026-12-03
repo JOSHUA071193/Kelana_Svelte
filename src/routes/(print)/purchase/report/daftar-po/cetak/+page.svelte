@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { autoPrint } from '$lib/print';
 	import Printer from '@lucide/svelte/icons/printer';
 
 	/**
@@ -34,10 +35,8 @@
 			`@bottom-right{content:"Page " counter(page) " of " counter(pages);font:10pt Arial,sans-serif;border-top:2px solid #000;vertical-align:top;padding-top:2mm}}</style>`
 	);
 
-	onMount(() => {
-		const t = setTimeout(() => window.print(), 300);
-		return () => clearTimeout(t);
-	});
+	// Prints itself in its own tab; inside the print-preview popup the popup's Print button does it.
+	onMount(autoPrint);
 </script>
 
 <svelte:head>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PrintPreviewDialog from '$lib/components/shared/print-preview-dialog.svelte';
 	import { enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page as pageState } from '$app/state';
@@ -79,6 +80,7 @@
 		periodeOpen = true;
 	}
 
+	let preview = $state<string | null>(null);
 	const printUrl = $derived(`/inventory/report/barang-masuk/cetak?periode=${data.periode}`);
 </script>
 
@@ -89,7 +91,7 @@
 <PageHeader title="Laporan Barang Masuk - LBM">
 	{#snippet actions()}
 		<Button variant="outline" onclick={openPeriode}><CalendarRange /> Pilih Periode</Button>
-		<Button variant="outline" href={printUrl} target="_blank" rel="noopener"><Printer /> Print Laporan</Button>
+		<Button variant="outline" onclick={() => (preview = printUrl)}><Printer /> Print Laporan</Button>
 		<Button variant="outline" onclick={() => invalidateAll()}><RefreshCw /> Refresh</Button>
 	{/snippet}
 </PageHeader>
@@ -219,3 +221,5 @@
 		</form>
 	</Dialog.Content>
 </Dialog.Root>
+
+<PrintPreviewDialog bind:src={preview} title="Laporan Barang Masuk" />

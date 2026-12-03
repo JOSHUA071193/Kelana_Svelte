@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PrintPreviewDialog from '$lib/components/shared/print-preview-dialog.svelte';
 	import { enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page as pageState } from '$app/state';
@@ -94,7 +95,8 @@
 	const onClose = (open: boolean) => {
 		if (!open && data.kwId) go({ kw: null });
 	};
-	const cetak = (item: Kwitansi, form: 1 | 2) => window.open(`/sales/kwitansi/cetak/${item.id}?form=${form}`, '_blank');
+	let preview = $state<string | null>(null);
+	const cetak = (item: Kwitansi, form: 1 | 2) => (preview = `/sales/kwitansi/cetak/${item.id}?form=${form}`);
 
 	/* --- Delete / Proses -------------------------------------------------------------------------- */
 	let target = $state<Kwitansi | null>(null);
@@ -314,3 +316,5 @@
 	loading={busy}
 	onConfirm={() => actionForm?.requestSubmit()}
 />
+
+<PrintPreviewDialog bind:src={preview} title="Kwitansi" />

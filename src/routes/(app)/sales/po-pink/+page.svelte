@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PrintPreviewDialog from '$lib/components/shared/print-preview-dialog.svelte';
 	import { enhance } from '$app/forms';
 	import { goto, invalidateAll } from '$app/navigation';
 	import { page as pageState } from '$app/state';
@@ -88,7 +89,8 @@
 	const closeView = (open: boolean) => {
 		if (!open && data.ppId) go({ pp: null });
 	};
-	const cetak = (item: PoPink, jenis: 'pink' | 'putih') => window.open(`/sales/po-pink/cetak/${item.id}?jenis=${jenis}`, '_blank');
+	let preview = $state<string | null>(null);
+	const cetak = (item: PoPink, jenis: 'pink' | 'putih') => (preview = `/sales/po-pink/cetak/${item.id}?jenis=${jenis}`);
 
 	type Action = 'remove' | 'proses' | 'batal';
 	let target = $state<PoPink | null>(null);
@@ -307,3 +309,5 @@
 	loading={busy}
 	onConfirm={() => actionForm?.requestSubmit()}
 />
+
+<PrintPreviewDialog bind:src={preview} title="PO Pink / Putih" />
