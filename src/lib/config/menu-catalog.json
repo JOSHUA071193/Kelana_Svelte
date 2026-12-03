@@ -62,6 +62,7 @@
 				{ "nama": "Koreksi Stok (-)", "path": "/inventory/koreksi-minus", "level": 2, "urutan": 150, "cot": "Inventory22.aspx" },
 				{ "nama": "Koreksi Stok (+)", "path": "/inventory/koreksi-plus", "level": 2, "urutan": 160, "cot": "Inventory23.aspx" },
 				{ "nama": "Closing Stok Barang", "path": "/inventory/closing-stok", "level": 2, "urutan": 170, "cot": "Inventory27.aspx" },
+				{ "nama": "Stok Opname", "path": "/inventory/stok-opname", "level": 2, "urutan": 175, "cot": "Inventory24.aspx" },
 				{ "nama": "Generate Form Stok Opname", "path": "/inventory/stok-opname/generate", "level": 2, "urutan": 180, "cot": "Inventory241.aspx" },
 				{ "nama": "Entry Fisik Stok Opname", "path": "/inventory/stok-opname/entry", "level": 2, "urutan": 190, "cot": "Inventory242.aspx" },
 				{ "nama": "Proses Stok Opname & Adjustment", "path": "/inventory/stok-opname/proses", "level": 2, "urutan": 200, "cot": "Inventory243.aspx" },

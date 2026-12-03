@@ -13,16 +13,19 @@ export interface MenuMatch {
 
 /** Finds the menu entry the given pathname belongs to — an exact match, or a sub-route beneath it
  * (e.g. `/admin/users/123` belongs to the `/admin/users` menu). Shared by the breadcrumb and the
- * open-tabs bar so "which menu is this page part of" stays defined in exactly one place. */
+ * open-tabs bar so "which menu is this page part of" stays defined in exactly one place. The
+ * longest path wins, so a nested menu (`/sales/so/generate`) isn't claimed by its parent. */
 export function findMenuMatch(menu: ModuleGroup[], pathname: string): MenuMatch | null {
+	let best: MenuMatch | null = null;
 	for (const group of menu) {
 		for (const item of group.menus) {
+			if (!item.path || (best && item.path.length <= best.path.length)) continue;
 			if (pathname === item.path || pathname.startsWith(item.path + '/')) {
-				return { key: item.key, label: item.label, path: item.path, moduleLabel: group.label, icon: group.icon };
+				best = { key: item.key, label: item.label, path: item.path, moduleLabel: group.label, icon: group.icon };
 			}
 		}
 	}
-	return null;
+	return best;
 }
 
 import Database from '@lucide/svelte/icons/database';
@@ -41,7 +44,9 @@ export const MENU_GROUP_ICON: Record<Exclude<MenuGroupLevel, 0>, Component<any>>
  * Join the Modul/Sub Modul catalog (plain, serializable data sent through the
  * root layout's load function) into the `ModuleGroup[]` shape the sidebar
  * renders, resolving each Modul's icon string against the client icon
- * registry and keeping only the Sub Modul entries `menuKeys` allows.
+ * registry and keeping only the Sub Modul entries `menuKeys` allows — plus any menu whose path
+ * another allowed menu continues (`/inventory/stok-opname` over `/inventory/stok-opname/entry`):
+ * the sidebar shows such a parent as the toggle of its children, so it needs no grant of its own.
  */
 export function buildVisibleMenu(
 	modules: ModuleRecord[],
@@ -49,6 +54,8 @@ export function buildVisibleMenu(
 	menuKeys: string[]
 ): ModuleGroup[] {
 	const allowed = new Set(menuKeys);
+	const allowedPaths = menuItems.filter((m) => allowed.has(m.key) && m.path).map((m) => m.path);
+	const visible = (menu: MenuItemRecord) => allowed.has(menu.key) || (!!menu.path && allowedPaths.some((p) => p.startsWith(menu.path + '/')));
 
 	return [...modules]
 		.sort((a, b) => a.order - b.order)
@@ -57,7 +64,7 @@ export function buildVisibleMenu(
 			label: mod.label,
 			icon: resolveIcon(mod.icon),
 			menus: menuItems
-				.filter((menu) => menu.moduleKey === mod.key && allowed.has(menu.key))
+				.filter((menu) => menu.moduleKey === mod.key && visible(menu))
 				.sort((a, b) => a.order - b.order)
 				.map((menu) => ({
 					key: menu.key,
