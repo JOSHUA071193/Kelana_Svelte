@@ -28,6 +28,7 @@
 	 * (tKSM2 / tKSP2; the old a13 kept the form open on the new record). The date, divisi and
 	 * warehouse are fixed after the first save, as the old edit form showed them static. Keluar also
 	 * carries the customer's address / contact (copied from the customer, editable) and the courier.
+	 * Koreksi Stok (tKSM1 / tKSP1) is the same form without the customer.
 	 */
 	let {
 		open = $bindable(false),
@@ -39,7 +40,8 @@
 
 	const meta = $derived(TG_KIND[kind]);
 	const keluar = $derived(kind === 'keluar');
-	const gudangLabelText = $derived(keluar ? 'Dari Gudang' : 'Untuk Gudang');
+	const hasCustomer = $derived(meta.customer);
+	const gudangLabelText = $derived(meta.gudangLabel);
 	const creating = $derived(item === null);
 	let saving = $state(false);
 	let f = $state({
@@ -124,7 +126,9 @@
 		<Dialog.Header>
 			<Dialog.Title>{creating ? `Tambah ${meta.title}` : `${meta.title} — ${item?.orderReff}`}</Dialog.Title>
 			<Dialog.Description>
-				{creating ? 'Simpan dulu header tukar guling, lalu tambahkan barang.' : `${item?.customerName} · ${item?.namaGudang} · ${formatNumber(lines.length)} item`}
+				{creating
+					? `Simpan dulu header ${meta.noun.toLowerCase()}, lalu tambahkan barang.`
+					: `${hasCustomer ? `${item?.customerName} · ` : ''}${item?.namaGudang} · ${formatNumber(lines.length)} item`}
 			</Dialog.Description>
 		</Dialog.Header>
 
@@ -134,7 +138,7 @@
 			use:enterToNext
 			class="grid min-w-0 gap-5"
 			use:enhance={({ cancel }) => {
-				const missing = !f.customerId
+				const missing = hasCustomer && !f.customerId
 					? 'Customer wajib dipilih.'
 					: keluar && !f.ekspedisiId
 						? 'Ekspedisi wajib dipilih.'
@@ -153,7 +157,7 @@
 					saving = false;
 					if (result.type === 'success') {
 						const id = (result.data as { id?: string })?.id;
-						toast.success(creating ? 'Tukar guling dibuat. Silakan tambah barang.' : 'Tukar guling diperbarui.');
+						toast.success(creating ? `${meta.noun} dibuat. Silakan tambah barang.` : `${meta.noun} diperbarui.`);
 						const url = new URL(pageState.url);
 						if (id) url.searchParams.set('tg', id);
 						if (creating) url.searchParams.delete('page');
@@ -195,9 +199,10 @@
 					{@render staticField('Divisi', divisiName(f.divisiId))}
 				{/if}
 				<div class="grid min-w-0 gap-1.5">
-					<Label for="tg-reff">Reff. Tukar Guling# *</Label>
+					<Label for="tg-reff">{meta.reffLabel} *</Label>
 					<Input id="tg-reff" name="orderReff" bind:value={f.orderReff} maxlength={25} required class="uppercase" />
 				</div>
+				{#if hasCustomer}
 				<div class="grid min-w-0 gap-1.5">
 					<Label>{keluar ? 'Customer#' : 'Dari Customer'} *</Label>
 					<Button type="button" variant="outline" class="w-full min-w-0 justify-between" disabled={custLoading} onclick={openCustomer}>
@@ -205,6 +210,7 @@
 						{#if custLoading}<LoaderCircle class="animate-spin" />{:else}<Search class="opacity-60" />{/if}
 					</Button>
 				</div>
+				{/if}
 				{#if creating}
 					<div class="grid min-w-0 gap-1.5">
 						<Label>{gudangLabelText} *</Label>
@@ -366,7 +372,7 @@
 />
 
 {#if item}
-	<TgLineDialog bind:open={lineOpen} tgId={item.id} basePath={meta.path} gudang={item.namaGudang || item.gudangId} {keluar} />
+	<TgLineDialog bind:open={lineOpen} tgId={item.id} basePath={meta.path} gudang={item.namaGudang || item.gudangId} keluar={meta.out} />
 
 	<form
 		bind:this={removeForm}
@@ -394,7 +400,7 @@
 	<ConfirmDialog
 		bind:open={confirmOpen}
 		title="Hapus barang?"
-		description={removing ? `${removing.produkId} — ${removing.namaProduk} dihapus dari tukar guling ini.` : ''}
+		description={removing ? `${removing.produkId} — ${removing.namaProduk} dihapus dari ${meta.noun.toLowerCase()} ini.` : ''}
 		confirmLabel="Hapus"
 		cancelLabel="Batal"
 		loading={removeLoading}

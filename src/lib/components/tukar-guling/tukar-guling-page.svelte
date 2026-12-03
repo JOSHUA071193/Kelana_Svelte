@@ -27,8 +27,10 @@
 	import type { MemberInfo } from '$lib/types/member';
 
 	/**
-	 * Tukar Guling Keluar / Masuk (Inventory28 / Inventory29, tKSM_TG0 form1 / form2): the drafts tab
-	 * with the form, "Approved Dokumen" and Delete, and the History tab with the view and Print Form.
+	 * Tukar Guling Keluar / Masuk (Inventory28 / Inventory29, tKSM_TG0 form1 / form2) and Koreksi
+	 * Stok (−) / (+) (Inventory22 / Inventory23, tKSM0 / tKSP0): the drafts tab with the form,
+	 * "Approved Dokumen" and Delete, and the History tab with the view (and Print Form for tukar
+	 * guling; koreksi has no printed form).
 	 */
 	let {
 		data
@@ -49,7 +51,11 @@
 	const meta = $derived(TG_KIND[data.kind]);
 	const keluar = $derived(data.kind === 'keluar');
 	const isDraft = $derived(data.tab === 'draft');
-	const gudangCol = $derived(keluar ? 'Gudang Keluar' : 'Nama Gudang');
+	const gudangCol = $derived(meta.gudangCol);
+	const hasCustomer = $derived(meta.customer);
+	const canPrint = $derived(meta.sj !== null);
+	const noun = $derived(meta.noun);
+	const approveLabel = $derived(hasCustomer ? meta.title : 'Koreksi Stok Barang');
 	const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 	/** dd-MMM-yyyy, as the old grid showed it. */
 	const tgl = (iso: string) => {
@@ -59,12 +65,12 @@
 	};
 	const tglJam = (v: string) => (v ? `${tgl(v)} ${v.slice(11, 16)}` : '');
 
-	/** grid1 of tKSM_TGK1 / tKSP_TGM1 (History adds the number and the approval time). */
+	/** grid1 of tKSM_TGK1 / tKSP_TGM1 / tKSM1 / tKSP1 (History adds the number and the approval time). */
 	const columns = $derived<DataTableColumn[]>([
 		...(isDraft ? [] : [{ key: 'orderId', label: 'Koreksi ID#', sortable: true, filter: 'text' as const, hideable: false }]),
 		{ key: 'tgl', label: 'Tanggal', sortable: true, type: 'date' },
-		{ key: 'orderReff', label: 'Reff. Tukar Guling#', sortable: true, filter: 'text' },
-		{ key: 'customerName', label: keluar ? 'Nama Customer' : 'Dari Customer', sortable: true, filter: 'text' },
+		{ key: 'orderReff', label: meta.reffLabel, sortable: true, filter: 'text' },
+		...(hasCustomer ? [{ key: 'customerName', label: keluar ? 'Nama Customer' : 'Dari Customer', sortable: true, filter: 'text' as const }] : []),
 		{ key: 'namaGudang', label: gudangCol, sortable: true, filter: 'text', groupable: true },
 		...(keluar ? [{ key: 'namaEkspedisi', label: 'Nama Ekspedisi', sortable: true, filter: 'text' as const, groupable: true }] : []),
 		{ key: 'totalItem', label: 'Total Item', sortable: true, type: 'number', align: 'right', aggregate: 'sum' },
@@ -145,7 +151,7 @@
 
 <PageHeader title={meta.title}>
 	{#snippet actions()}
-		{#if isDraft}<Button onclick={openNew}><Plus /> Tambah Tukar Guling</Button>{/if}
+		{#if isDraft}<Button onclick={openNew}><Plus /> Tambah {noun}</Button>{/if}
 	{/snippet}
 </PageHeader>
 
@@ -181,7 +187,7 @@
 		totalPages={data.result.totalPages}
 		totals={data.result.totals}
 		{loadExportRows}
-		searchPlaceholder="Cari nomor, reff, customer, gudang, keterangan..."
+		searchPlaceholder={hasCustomer ? 'Cari nomor, reff, customer, gudang, keterangan...' : 'Cari nomor, reff, gudang, keterangan...'}
 	>
 		{#snippet row(item: TukarGuling)}
 			<ContextMenu.Root>
@@ -191,7 +197,7 @@
 							{#if !isDraft}<TableCell class="font-medium whitespace-nowrap">{item.orderId}</TableCell>{/if}
 							<TableCell class="whitespace-nowrap">{tgl(item.tgl)}</TableCell>
 							<TableCell class="whitespace-nowrap">{item.orderReff}</TableCell>
-							<TableCell class="max-w-[260px] truncate" title={item.customerName}>{item.customerName}</TableCell>
+							{#if hasCustomer}<TableCell class="max-w-[260px] truncate" title={item.customerName}>{item.customerName}</TableCell>{/if}
 							<TableCell class="whitespace-nowrap">{item.namaGudang}</TableCell>
 							{#if keluar}<TableCell class="whitespace-nowrap">{item.namaEkspedisi}</TableCell>{/if}
 							<TableCell class="text-right tabular-nums">{formatNumber(item.totalItem)}</TableCell>
@@ -204,12 +210,12 @@
 				<ContextMenu.Content>
 					{#if isDraft}
 						<ContextMenu.Item onSelect={() => openEdit(item)}><Pencil /> Edit</ContextMenu.Item>
-						<ContextMenu.Item onSelect={() => ask('proses', item)}><Send /> Approved Dokumen {meta.title}</ContextMenu.Item>
+						<ContextMenu.Item onSelect={() => ask('proses', item)}><Send /> Approved Dokumen {approveLabel}</ContextMenu.Item>
 						<ContextMenu.Separator />
 						<ContextMenu.Item class="text-destructive" onSelect={() => ask('delete', item)}><Trash /> Delete</ContextMenu.Item>
 					{:else}
 						<ContextMenu.Item onSelect={() => openView(item)}><Eye /> Lihat Detail</ContextMenu.Item>
-						<ContextMenu.Item onSelect={() => cetak(item)}><Printer /> Print Form</ContextMenu.Item>
+						{#if canPrint}<ContextMenu.Item onSelect={() => cetak(item)}><Printer /> Print Form</ContextMenu.Item>{/if}
 					{/if}
 				</ContextMenu.Content>
 			</ContextMenu.Root>
@@ -217,9 +223,9 @@
 	</DataTable>
 	<p class="mt-2 text-xs text-muted-foreground">
 		{#if isDraft}
-			Tukar guling yang belum diproses. Klik kanan → Edit / Approved Dokumen / Delete, atau klik dua kali untuk Edit.
+			{noun} yang belum diproses. Klik kanan → Edit / Approved Dokumen / Delete, atau klik dua kali untuk Edit.
 		{:else}
-			Tukar guling yang sudah diproses. Klik kanan → Lihat Detail atau Print Form ({meta.sj}).
+			{noun} yang sudah diproses. Klik kanan → Lihat Detail{canPrint ? ` atau Print Form (${meta.sj})` : ''}.
 		{/if}
 	</p>
 </div>
@@ -232,14 +238,14 @@
 	<Dialog.Content class="max-h-[92vh] min-w-0 grid-cols-1 overflow-y-auto sm:max-w-[min(1000px,95vw)]">
 		<Dialog.Header>
 			<Dialog.Title>{meta.title} {data.selected?.orderId ?? ''}</Dialog.Title>
-			<Dialog.Description>{data.selected ? `${tgl(data.selected.tgl)} · ${data.selected.customerName}` : ''}</Dialog.Description>
+			<Dialog.Description>{data.selected ? `${tgl(data.selected.tgl)} · ${hasCustomer ? data.selected.customerName : data.selected.namaGudang}` : ''}</Dialog.Description>
 		</Dialog.Header>
 		{#if data.selected}
 			{@const m = data.selected}
 			<div class="grid min-w-0 gap-4">
 				<div class="grid gap-3 sm:grid-cols-3">
-					{@render staticField('Reff. Tukar Guling#', m.orderReff)}
-					{@render staticField(keluar ? 'Nama Customer' : 'Dari Customer', m.customerName)}
+					{@render staticField(meta.reffLabel, m.orderReff)}
+					{#if hasCustomer}{@render staticField(keluar ? 'Nama Customer' : 'Dari Customer', m.customerName)}{/if}
 					{@render staticField(gudangCol, m.namaGudang)}
 					{#if keluar}
 						{@render staticField('Kontak Person', m.cp1)}
@@ -285,7 +291,7 @@
 			</div>
 		{/if}
 		<Dialog.Footer>
-			{#if data.selected}
+			{#if data.selected && canPrint}
 				{@const m = data.selected}
 				<Button variant="outline" onclick={() => cetak(m)}><Printer /> Print Form</Button>
 			{/if}
@@ -313,7 +319,7 @@
 			confirmOpen = false;
 			if (result.type === 'success') {
 				const d = result.data as { orderId?: string };
-				toast.success(action === 'proses' ? `Proses Approved Dokumen ${d.orderId} Berhasil` : 'Tukar guling dihapus.');
+				toast.success(action === 'proses' ? `Proses Approved Dokumen ${d.orderId} Berhasil` : `${noun} dihapus.`);
 				if (data.tgId === target?.id) await go({ tg: null });
 				else await invalidateAll();
 			} else if (result.type === 'failure') {
@@ -327,10 +333,10 @@
 
 <ConfirmDialog
 	bind:open={confirmOpen}
-	title={pending === 'proses' ? 'Yakin mau diproses ?' : 'Hapus tukar guling?'}
+	title={pending === 'proses' ? 'Yakin mau diproses ?' : `Hapus ${noun.toLowerCase()}?`}
 	description={target
 		? pending === 'proses'
-			? `${target.orderReff}: ${target.customerName}, ${target.namaGudang}, ${formatNumber(target.totalItem)} item. Dokumen diberi nomor ${meta.prefix} dan tidak bisa diedit lagi.`
+			? `${target.orderReff}: ${hasCustomer ? `${target.customerName}, ` : ''}${target.namaGudang}, ${formatNumber(target.totalItem)} item. Dokumen diberi nomor ${meta.prefix} dan tidak bisa diedit lagi.`
 			: `${target.orderReff} (${tgl(target.tgl)}) beserta semua barangnya akan dihapus.`
 		: ''}
 	confirmLabel={pending === 'proses' ? 'Proses' : 'Hapus'}
