@@ -1,3 +1,3 @@
-import { tukarGulingExport } from "$lib/server/tukar-guling-route";
+import { tukarGulingExport } from '$lib/server/tukar-guling-route';
 
-export const GET = tukarGulingExport("minus");
+export const GET = tukarGulingExport('minus');
