@@ -1,7 +1,7 @@
 import { queryWith } from '$lib/server/db';
 import { buildFilterSql, buildOrderBy, type SqlColumnMap } from '$lib/server/services/sql-filter';
 import type { PaginatedResult, PaginationParams } from '$lib/types';
-import type { BarangMasukItem, BarangMasukPrint, BarangMasukRow, KartuStokHead, KartuStokLookups, KartuStokPilihan, KartuStokRow } from '$lib/types/report-inventory';
+import type { BarangMasukItem, BarangMasukPrint, BarangMasukRow, KartuStokHead, KartuStokLookups, KartuStokPilihan, KartuStokRow, MutasiPilihan, MutasiRow, MutasiTotals } from '$lib/types/report-inventory';
 
 /**
  * Laporan Barang Masuk — see $lib/types/report-inventory. The list is sp_retrieve_daftar_lbm: the
@@ -277,4 +277,146 @@ export async function getKartuStok(memberId: number, user: string): Promise<{ pi
 	const head = pilihan.idProduk > 0 && pilihan.gudangId ? await getKartuStokHead(memberId, pilihan) : null;
 	const rows = head ? await listKartuStok(memberId, pilihan, head.qtyAwal) : [];
 	return { pilihan, head, rows };
+}
+
+/* ---- Mutasi Barang (ReportINV4) ------------------------------------------------------------- */
+
+export async function getMutasiPilihan(user: string): Promise<MutasiPilihan> {
+	const rows = await queryWith<{ GudangID: string | null; Periode: Date | null }>(
+		`SELECT GudangID, Periode FROM dbo.aspnet_Users_Parameters WHERE UserName = @user`,
+		{ user }
+	);
+	const r = rows[0];
+	const now = new Date();
+	return {
+		gudangId: s(r?.GudangID),
+		periode: isoDate(r?.Periode).slice(0, 7) || `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+	};
+}
+
+/** ReportINV4_MutasiStok1's Update: the month (its first day, as Kartu Stok saves it) and warehouse. */
+export async function saveMutasiPilihan(user: string, p: MutasiPilihan): Promise<void> {
+	await queryWith(`UPDATE dbo.aspnet_Users_Parameters SET GudangID = @gudangId, Periode = @periode WHERE UserName = @user`, {
+		user,
+		gudangId: p.gudangId,
+		periode: `${p.periode}-01`
+	});
+}
+
+/** ddw_gudang_bj: the member's active finished-goods warehouses. */
+export async function listGudangBJ(memberId: number): Promise<{ gudangId: string; namaGudang: string }[]> {
+	const rows = await queryWith<{ GudangID: string; NamaGudang: string }>(
+		`SELECT GudangID, NamaGudang FROM dbo.mGudang WITH (NOLOCK)
+		WHERE MemberID = @memberId AND StatusAktif = 1 AND TipeGudang LIKE '%-BJ' ORDER BY GudangID`,
+		{ memberId }
+	);
+	return rows.map((r) => ({ gudangId: s(r.GudangID), namaGudang: s(r.NamaGudang) }));
+}
+
+export async function getNamaGudang(memberId: number, gudangId: string): Promise<string> {
+	const rows = await queryWith<{ NamaGudang: string }>(
+		`SELECT TOP 1 NamaGudang FROM dbo.mGudang WITH (NOLOCK) WHERE MemberID = @memberId AND GudangID = @gudangId`,
+		{ memberId, gudangId }
+	);
+	return s(rows[0]?.NamaGudang);
+}
+
+/**
+ * ReportINV4_MutasiStok2 / sp_rpt_inv_MutasiSaldo: COT's own TF_Produk_Gudang_RB, so the numbers are
+ * exactly the old ones. Per product of the member: the opening stock (mProduk_AwalGudang of the
+ * month's first day), and IN / OUT of the approved stock documents (tStok StatusProses 1) and all
+ * delivery notes (tSJ) in the warehouse dated from the month's first day onward (the function sets
+ * no end date), and Qty Akhir = Awal + Masuk − Keluar. The prinsipal is also matched on MemberID.
+ */
+const MUTASI_FROM = `FROM dbo.TF_Produk_Gudang_RB(@memberId, @gudangId, @awal) a
+	LEFT JOIN dbo.mProduk b WITH (NOLOCK) ON b.IDProduk = a.IDProduk
+	LEFT JOIN dbo.mPrinsipal c WITH (NOLOCK) ON c.MemberID = b.MemberID AND c.PrinsipalID = b.PrinsipalID`;
+
+const MUTASI_MAP: SqlColumnMap = {
+	namaPrinsipal: 'c.NamaPrinsipal',
+	produkId: 'a.ProdukID',
+	namaProduk: 'a.NamaProduk',
+	qtyAwal: 'a.xQtyAwal',
+	qtyMasuk: 'a.xQtyMasuk',
+	qtyKeluar: 'a.xQtyKeluar',
+	qtyAkhir: 'a.xQtyAkhir'
+};
+const MUTASI_SEARCH = ['c.NamaPrinsipal', 'a.ProdukID', 'a.NamaProduk'];
+
+const mapMutasi = (r: Record<string, unknown>): MutasiRow => ({
+	id: String(r.IDProduk),
+	namaPrinsipal: s(r.NamaPrinsipal),
+	produkId: s(r.ProdukID),
+	namaProduk: s(r.NamaProduk),
+	qtyAwal: n(r.xQtyAwal),
+	qtyMasuk: n(r.xQtyMasuk),
+	qtyKeluar: n(r.xQtyKeluar),
+	qtyAkhir: n(r.xQtyAkhir)
+});
+
+export async function listMutasi(
+	memberId: number,
+	p: MutasiPilihan,
+	params: PaginationParams
+): Promise<PaginatedResult<MutasiRow> & { totals: MutasiTotals }> {
+	const filter = buildFilterSql(params.filters, MUTASI_MAP);
+	const clauses = [...filter.clauses];
+	const bound: Record<string, unknown> = { memberId, gudangId: p.gudangId, awal: `${p.periode}-01`, ...filter.params };
+	const search = params.search?.trim();
+	if (search) {
+		bound.search = `%${escapeLike(search)}%`;
+		clauses.push(`(${MUTASI_SEARCH.map((c) => `ISNULL(${c}, '') LIKE @search ESCAPE '\\'`).join(' OR ')})`);
+	}
+	const where = clauses.length ? ` WHERE ${clauses.join(' AND ')}` : '';
+	const order = params.sortBy
+		? buildOrderBy({ map: MUTASI_MAP, sortBy: params.sortBy, sortDir: params.sortDir, tieBreakers: ['a.IDProduk'] })
+		: 'c.NamaPrinsipal, a.NamaProduk, a.IDProduk';
+
+	const agg = (
+		await queryWith<{ n: number; awal: number; masuk: number; keluar: number; akhir: number }>(
+			`SELECT COUNT(*) AS n, SUM(a.xQtyAwal) AS awal, SUM(a.xQtyMasuk) AS masuk, SUM(a.xQtyKeluar) AS keluar, SUM(a.xQtyAkhir) AS akhir
+			${MUTASI_FROM}${where}`,
+			bound
+		)
+	)[0];
+	const total = n(agg?.n);
+	const pageSize = Math.min(5000, Math.max(1, params.pageSize || 20));
+	const totalPages = Math.max(1, Math.ceil(total / pageSize));
+	const page = Math.min(Math.max(1, params.page || 1), totalPages);
+	const rows = await queryWith<Record<string, unknown>>(
+		`SELECT a.IDProduk, c.NamaPrinsipal, a.ProdukID, a.NamaProduk, a.xQtyAwal, a.xQtyMasuk, a.xQtyKeluar, a.xQtyAkhir
+		${MUTASI_FROM}${where} ORDER BY ${order} OFFSET @offset ROWS FETCH NEXT @limit ROWS ONLY`,
+		{ ...bound, offset: (page - 1) * pageSize, limit: pageSize }
+	);
+	return {
+		rows: rows.map(mapMutasi),
+		total,
+		page,
+		pageSize,
+		totalPages,
+		totals: { qtyAwal: n(agg?.awal), qtyMasuk: n(agg?.masuk), qtyKeluar: n(agg?.keluar), qtyAkhir: n(agg?.akhir) }
+	};
+}
+
+/**
+ * rpt_inv_MutasiSaldo: every row, grouped by prinsipal and sorted by product name like the report;
+ * `prinsipal` (its "Nama Prinsipal" prompt) keeps only that prinsipal, null is "Semua Prinsipal".
+ */
+export async function listMutasiReport(memberId: number, p: MutasiPilihan, prinsipal: string | null): Promise<MutasiRow[]> {
+	const rows = await queryWith<Record<string, unknown>>(
+		`SELECT a.IDProduk, c.NamaPrinsipal, a.ProdukID, a.NamaProduk, a.xQtyAwal, a.xQtyMasuk, a.xQtyKeluar, a.xQtyAkhir
+		${MUTASI_FROM}${prinsipal === null ? '' : " WHERE ISNULL(c.NamaPrinsipal, '') = @prinsipal"}
+		ORDER BY c.NamaPrinsipal, a.NamaProduk, a.IDProduk`,
+		{ memberId, gudangId: p.gudangId, awal: `${p.periode}-01`, prinsipal: prinsipal ?? '' }
+	);
+	return rows.map(mapMutasi);
+}
+
+/** The prinsipal names in the warehouse's list, for the print's "Nama Prinsipal" choice. */
+export async function listMutasiPrinsipal(memberId: number, p: MutasiPilihan): Promise<string[]> {
+	const rows = await queryWith<{ NamaPrinsipal: string | null }>(
+		`SELECT DISTINCT c.NamaPrinsipal ${MUTASI_FROM} ORDER BY c.NamaPrinsipal`,
+		{ memberId, gudangId: p.gudangId, awal: `${p.periode}-01` }
+	);
+	return rows.map((r) => s(r.NamaPrinsipal));
 }

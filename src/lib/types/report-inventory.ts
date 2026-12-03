@@ -79,3 +79,35 @@ export interface KartuStokLookups {
 	produk: { idProduk: string; produkId: string; namaProduk: string; prinsipalId: string; namaPrinsipal: string }[];
 	gudang: { gudangId: string; namaGudang: string }[];
 }
+
+/**
+ * Report › Inventory › Mutasi Barang (COT ReportINV4 → ReportINV4_MutasiStok0): every product of
+ * the member in one warehouse with its opening stock and movements (ReportINV4_MutasiStok2,
+ * TF_Produk_Gudang_RB). The month and warehouse are the user's saved Periode and GudangID
+ * (ReportINV4_MutasiStok1, shared with Kartu Stok Barang).
+ */
+export interface MutasiPilihan {
+	gudangId: string;
+	/** yyyy-mm */
+	periode: string;
+}
+
+export interface MutasiRow {
+	/** IDProduk */
+	id: string;
+	namaPrinsipal: string;
+	produkId: string;
+	namaProduk: string;
+	qtyAwal: number;
+	qtyMasuk: number;
+	qtyKeluar: number;
+	qtyAkhir: number;
+}
+
+/** Sums of the four quantities over every row the search and filters leave. */
+export type MutasiTotals = {
+	qtyAwal: number;
+	qtyMasuk: number;
+	qtyKeluar: number;
+	qtyAkhir: number;
+};
