@@ -34,3 +34,48 @@ export interface BarangMasukPrint extends BarangMasukRow {
 	items: BarangMasukItem[];
 	totalQty: number;
 }
+
+/**
+ * Report › Inventory › Kartu Stok Barang (COT ReportINV3 → ReportINV3_KartuBrg0): one product in
+ * one warehouse for one month — its opening stock (ReportINV3_KartuBrg1, TF_Produk_Gudang_RB) and
+ * every stock movement of the month with a running balance (ReportINV3_KartuBrg2,
+ * sp_rpt_inv_KartuStok). The product, warehouse and month are the user's saved choice (the old
+ * "Pilih Data" dialog: aspnet_Users_Parameters LineID2, GudangID, Periode).
+ */
+export interface KartuStokPilihan {
+	/** IDProduk, 0 when none is picked yet. */
+	idProduk: number;
+	gudangId: string;
+	/** yyyy-mm */
+	periode: string;
+}
+
+export interface KartuStokHead {
+	gudangId: string;
+	namaGudang: string;
+	namaPrinsipal: string;
+	produkId: string;
+	namaProduk: string;
+	/** Qty Awal: mProduk_AwalGudang of the month's first day. */
+	qtyAwal: number;
+}
+
+export interface KartuStokRow {
+	/** Row number in the card's order, as a key. */
+	id: string;
+	/** yyyy-mm-dd */
+	tgl: string;
+	/** No. Bukti */
+	orderId: string;
+	keterangan: string;
+	qtyIn: number;
+	qtyOut: number;
+	/** Qty Awal plus every IN minus OUT up to and including this row. */
+	saldo: number;
+}
+
+export interface KartuStokLookups {
+	prinsipal: { prinsipalId: string; namaPrinsipal: string }[];
+	produk: { idProduk: string; produkId: string; namaProduk: string; prinsipalId: string; namaPrinsipal: string }[];
+	gudang: { gudangId: string; namaGudang: string }[];
+}
