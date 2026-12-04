@@ -77,9 +77,12 @@
 
 	// A list opened by its bare path — menu, tab bar, a Kembali button — goes back to the search,
 	// filters, sort and page it was left with this session (`$lib/grid-state`). Back/forward keep
-	// the URL they return to, so only link clicks and goto are redirected.
+	// the URL they return to, so only link clicks and goto are redirected. A goto to the page it is
+	// already on is that page clearing its own query (closing a `?bayar=` / `?kw=` popup, the last
+	// filter): sending it back would reopen what was just closed.
 	beforeNavigate((nav) => {
 		if ((nav.type !== 'link' && nav.type !== 'goto') || !nav.to?.route.id) return;
+		if (nav.type === 'goto' && nav.from?.url.pathname === nav.to.url.pathname) return;
 		const remembered = withRememberedQuery(nav.to.url);
 		if (!remembered) return;
 		nav.cancel();
