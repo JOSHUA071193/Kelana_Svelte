@@ -1,87 +1,57 @@
 /**
- * Surat Jalan: when a rekapan is sent to production (Rekap SO › Proses Produksi) each of its SO
- * gets a draft Surat Jalan (`dbo.sd_SJ_Draft1` header, `dbo.sd_SJ_Draft2` lines). This page lists the
- * processed rekapan of a Tgl Kirim and prints those drafts.
+ * Surat Jalan (COT Inventory25: tSJ0 → tSJ1/tSJ2 and their _TerimaFull, _Batal, _Sebagian
+ * variants). A delivery note is a `dbo.tSJ1` row with its items in `dbo.tSJ2`. The tabs are the
+ * old page's four: every SJ dated in the range (sp_retrieve_sj1), and those whose StatusKembali is
+ * F (Terima Full), B (Batal) or S (Terima Sebagian), by the date that status was set (DateDelete;
+ * sp_retrieve_sj1_full / _batal / _sebagian). The range is the user's TglStart / TglEnd.
  */
 
-/** A processed rekapan of the Tgl Kirim, with what its Surat Jalan add up to. */
-export interface SjBatch {
-	/** `RekapanSOID1`. */
-	id: string;
-	name: string;
-	processedBy: string;
-	/** YYYY-MM-DD HH:mm. */
-	processedAt: string;
-	/** Surat Jalan of its SO that are not cancelled. */
-	sjCount: number;
-	/** Sum of `QtyKirim × Berat`, kg. */
-	weight: number;
-	/** Sum of `QtyKirim × HargaJual`. */
-	total: number;
-}
+export type SjTab = 'sj' | 'full' | 'batal' | 'sebagian';
 
-/** One Surat Jalan (one SO) in a rekapan, as the list shows it. */
-export interface SjRow {
-	/** `UrutID1` of the SO (= of its Surat Jalan). */
+export const SJ_TABS: { id: SjTab; label: string }[] = [
+	{ id: 'sj', label: 'Surat Jalan' },
+	{ id: 'full', label: 'Terima Full' },
+	{ id: 'batal', label: 'Batal' },
+	{ id: 'sebagian', label: 'Terima Sebagian' }
+];
+
+export interface SuratJalan {
+	/** SJID1. */
 	id: string;
-	/** `sd_SJ_Draft1.BuktiID`, e.g. SJN/20261017/338. */
-	sjNumber: string;
-	soNumber: string;
-	/** `ReffBuktiID` of the SO. */
-	reference: string;
-	poNumber: string;
+	orderId: string;
+	/** yyyy-MM-dd */
+	tgl: string;
+	orderReff: string;
+	customerId: string;
 	customerName: string;
-	recipientName: string;
-	address: string;
-	channelName: string;
-	/** `JamKirim`, "HH:MM - HH:MM". */
-	deliveryTime: string;
-	/** `RakID` — where the goods are staged. */
-	rack: string;
-	itemCount: number;
-	weight: number;
-	total: number;
-	/** How many times it was reprinted (`PrintCount`); the first print is not counted. */
-	reprintCount: number;
+	namaSalesman: string;
+	keterangan: string;
+	ekspedisiId: string;
+	namaEkspedisi: string;
+	alamat: string;
+	cp1: string;
+	noHp: string;
+	/** 'SJ' or 'RT' (a return), on the status tabs. */
+	statusDokumen: string;
+	totalItem: number;
+	/** Negative for a return on the status tabs, as the old procedures did. */
+	totalQty: number;
+	statusByPass: boolean;
 }
 
-/** One line of a Surat Jalan. */
+export type SjTotals = { totalItem: number; totalQty: number };
+
 export interface SjLine {
-	line: number;
-	productId: string;
-	productName: string;
-	unit: string;
-	qtyOrder: number;
-	qtyShip: number;
-	/** `QtyKirim × Berat`, kg. */
-	weight: number;
-	total: number;
+	/** SJID2. */
+	id: string;
+	stokId: string;
+	namaProduk: string;
+	namaPrinsipal: string;
+	namaGudang: string;
+	qty: number;
 }
 
-/** Everything one printed Surat Jalan holds. */
-export interface SjPrint {
+export interface Ekspedisi {
 	id: string;
-	sjNumber: string;
-	/** `BuktiID` of the SO — what the barcode encodes. */
-	soNumber: string;
-	soReference: string;
-	poNumber: string;
-	orderType: string;
-	customerName: string;
-	contactName: string;
-	contactPhone: string;
-	/** YYYY-MM-DD. */
-	deliveryDate: string;
-	deliveryTime: string;
-	address: string;
-	rack: string;
-	/** The channel's `NamaTemplateReportSJ`; `sjLayout()` says how it looks. */
-	template: string;
-	/** "#2" on a reprint, '' on the first print. */
-	reprintMark: string;
-	disclaimer1: string;
-	disclaimer2: string;
-	/** Copies to print: ORIGINAL, COPY-1, … (`mCustomer.RangkapSJ`). */
-	copies: number;
-	lines: SjLine[];
+	nama: string;
 }

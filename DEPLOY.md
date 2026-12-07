@@ -119,6 +119,9 @@ Create `web.config` in that same folder (next to `build\`):
         <environmentVariable name="DB_ENCRYPT" value="false" />
         <environmentVariable name="DB_TRUST_CERT" value="true" />
         <environmentVariable name="DB_POOL_MAX" value="10" />
+        <environmentVariable name="BODY_SIZE_LIMIT" value="12M" />
+        <environmentVariable name="DOC_FILES_DIR" value="D:\KELANA\DocFiles" />
+        <environmentVariable name="MOBILE_FILES_DIR" value="X:\Kelana_Doc" />
       </environmentVariables>
     </httpPlatform>
   </system.webServer>
@@ -139,6 +142,18 @@ Notes on that file:
   validate form submissions (login, create/edit/delete actions); get it wrong and every
   form in the app fails with a 403. Switch it to `https://…` the day you add a
   certificate.
+- `BODY_SIZE_LIMIT`: adapter-node refuses a request body over 512 KB unless told otherwise,
+  and the attachment upload of Sales › Aktivitas Harian allows files up to 10 MB — so set
+  it a little above that (`12M`). Without it a larger photo fails with "File mungkin terlalu besar".
+- `DOC_FILES_DIR`: where uploaded files are kept (Aktivitas Harian berkas, under
+  `AktivitasHarian\<LineID>.<ext>`). Default `DocFiles` next to the app; point it at a folder
+  outside the deploy folder so a redeploy does not wipe it, give the IIS app pool identity write
+  access, and include it in the backup.
+- `MOBILE_FILES_DIR`: the `Kelana_Doc` folder the mobile app writes to (Sales › Customer ›
+  Berkas - Call). tAbsen3 stores absolute paths of the mobile server (`X:\Kelana_Doc\...`,
+  sometimes `E:\Kelana_Doc\...`); the app keeps the part after `Kelana_Doc\` and reads it from
+  this folder. A mapped drive letter is not visible to the IIS app pool, so use a local path or a
+  UNC share (`\\SERVER\Kelana_Doc`) the app pool identity can read. Read only — nothing is written there.
 - Create a `logs\` folder next to `web.config` (empty is fine) — that's where
   `stdoutLogFile` writes to, useful for troubleshooting startup failures. IIS creates the
   actual log files, just make sure the folder exists.

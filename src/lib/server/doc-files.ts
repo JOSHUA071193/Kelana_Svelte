@@ -88,3 +88,25 @@ export async function removeDocFile(pathFile: string): Promise<void> {
 	const abs = resolveStored(pathFile);
 	if (abs) await unlink(abs).catch(() => undefined);
 }
+
+/** The type and size checks of `saveDocFile`, for a file kept at a path of the caller's choosing. */
+export function checkDocFile(file: File): { extensi: string; contentType: string } | string {
+	const extensi = path.extname(file.name).toLowerCase();
+	if (!TYPES[extensi]) return `Jenis file tidak diizinkan. Gunakan: ${DOC_EXTENSIONS.join(', ')}.`;
+	if (file.size === 0) return 'File kosong.';
+	if (file.size > MAX_DOC_BYTES) return `Ukuran file maksimal ${MAX_DOC_BYTES / 1024 / 1024} MB.`;
+	return { extensi, contentType: TYPES[extensi] };
+}
+
+/**
+ * For a table that keeps only the original name (no PathFile column): the file sits at
+ * `<kind>/<id><ext>` under the document folder, found again from the row's id and name.
+ */
+export const docPathFor = (kind: string, id: string | number, fileName: string) => `/DocFiles/${kind}/${id}${path.extname(fileName).toLowerCase()}`;
+
+export async function writeDocFile(pathFile: string, file: File): Promise<void> {
+	const abs = resolveStored(pathFile);
+	if (!abs) throw new Error('doc-files: path outside the document folder');
+	await mkdir(path.dirname(abs), { recursive: true });
+	await writeFile(abs, Buffer.from(await file.arrayBuffer()));
+}

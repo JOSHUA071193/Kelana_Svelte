@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import type { ModuleGroup, MenuGroupLevel } from '$lib/types';
 	import { MENU_GROUP_LABEL, MENU_GROUP_ORDER } from '$lib/types';
@@ -19,6 +20,11 @@
 	let search = $state('');
 	let collapsedModules = $state(new Set<string>());
 	let collapsedGroups = $state(new Set<string>());
+	/**
+	 * Parent menus (Sales Order › Generate / Monitoring) start folded so long modules stay short;
+	 * the one holding the open page starts unfolded. A click flips that default.
+	 */
+	let flippedParents = $state(new Set<string>());
 
 	function isActive(path: string) {
 		const current = page.url.pathname;
@@ -29,6 +35,12 @@
 		const next = new Set(collapsedModules);
 		next.has(key) ? next.delete(key) : next.add(key);
 		collapsedModules = next;
+	}
+
+	function toggleParent(key: string) {
+		const next = new Set(flippedParents);
+		next.has(key) ? next.delete(key) : next.add(key);
+		flippedParents = next;
 	}
 
 	function toggleGroup(key: string) {
@@ -72,6 +84,23 @@
 		return byLevel;
 	}
 
+	type MenuList = ModuleGroup['menus'];
+
+	/**
+	 * A menu whose path continues another menu's path in the same list (`/sales/so/generate`
+	 * under `/sales/so`) is shown as that menu's child, like the nested nodes of the old
+	 * Web.Sitemap. A parent with children is a toggle, not a link (its own page is empty in COT).
+	 */
+	function nest(items: MenuList) {
+		const parentOf = (item: MenuList[number]) =>
+			items
+				.filter((p) => p !== item && p.path && item.path.startsWith(p.path + '/'))
+				.sort((a, b) => b.path.length - a.path.length)[0];
+		return items
+			.filter((item) => !parentOf(item))
+			.map((item) => ({ item, children: items.filter((c) => c !== item && c.path.startsWith(item.path + '/')) }));
+	}
+
 	function handleNavigate() {
 		search = '';
 		onNavigate?.();
@@ -80,11 +109,15 @@
 	// --- Collapsed (icon-rail) flyout: hovering/focusing a module icon peeks its full menu ---
 	let flyoutModuleKey = $state<string | null>(null);
 	let flyoutPos = $state({ top: 0, left: 0 });
+	/** The hovered icon's top; the flyout starts there but moves up to stay on screen. */
+	let flyoutAnchor = 0;
+	let flyoutEl = $state<HTMLElement | null>(null);
 	let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
 	function openFlyout(key: string, target: HTMLElement) {
 		clearTimeout(closeTimer);
 		const rect = target.getBoundingClientRect();
+		flyoutAnchor = rect.top;
 		flyoutPos = { top: rect.top, left: rect.right + 8 };
 		flyoutModuleKey = key;
 	}
@@ -105,8 +138,75 @@
 		onNavigate?.();
 	}
 
+	/** Keep the whole flyout in the window (capped at the window height, it scrolls past that). */
+	$effect(() => {
+		const el = flyoutEl;
+		if (!el) return;
+		const fit = () => {
+			const top = Math.max(8, Math.min(flyoutAnchor, window.innerHeight - el.offsetHeight - 8));
+			if (top !== flyoutPos.top) flyoutPos = { ...flyoutPos, top };
+		};
+		untrack(fit);
+		const ro = new ResizeObserver(fit);
+		ro.observe(el);
+		window.addEventListener('resize', fit);
+		return () => {
+			ro.disconnect();
+			window.removeEventListener('resize', fit);
+		};
+	});
+
 	let flyoutGroup = $derived(menu.find((g) => g.key === flyoutModuleKey) ?? null);
 </script>
+
+{#snippet menuLink(menuItem: MenuList[number], onclick: () => void, extra = '')}
+	{@const active = isActive(menuItem.path)}
+	<a
+		href={menuItem.path}
+		title={menuItem.label}
+		{onclick}
+		class={cn(
+			'truncate rounded-md px-2 py-1.5 text-[13px] font-normal transition-colors',
+			extra,
+			active
+				? 'bg-sidebar-accent text-sidebar-accent-foreground'
+				: 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+		)}
+	>
+		{menuItem.label}
+	</a>
+{/snippet}
+
+{#snippet menuTree(items: MenuList, onclick: () => void, extra = '')}
+	{#each nest(items) as node (node.item.key)}
+		{#if node.children.length === 0}
+			{@render menuLink(node.item, onclick, extra)}
+		{:else}
+			{@const parentKey = `parent:${node.item.key}`}
+			{@const holdsPage = node.children.some((c) => isActive(c.path))}
+			{@const parentOpen = isSearching || holdsPage !== flippedParents.has(parentKey)}
+			<button
+				type="button"
+				title={node.item.label}
+				aria-expanded={parentOpen}
+				onclick={() => toggleParent(parentKey)}
+				class={cn(
+					'flex items-center gap-1.5 rounded-md px-2 py-1.5 text-left text-[13px] font-normal transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
+					extra,
+					isActive(node.item.path) ? 'text-sidebar-accent-foreground' : 'text-sidebar-foreground/80'
+				)}
+			>
+				<ChevronRight class={cn('size-3 shrink-0 transition-transform', parentOpen && 'rotate-90')} />
+				<span class="min-w-0 truncate">{node.item.label}</span>
+			</button>
+			{#if parentOpen}
+				<div class="ml-[0.9rem] flex flex-col gap-0.5 border-l border-sidebar-border pl-2">
+					{@render menuTree(node.children, onclick)}
+				</div>
+			{/if}
+		{/if}
+	{/each}
+{/snippet}
 
 {#if !collapsed}
 	<div class="sticky top-0 z-10 bg-sidebar px-2 pt-1 pb-2">
@@ -188,22 +288,7 @@
 
 				{#if moduleOpen && (ungrouped.length > 0 || MENU_GROUP_ORDER.some((l) => (byLevel.get(l) ?? []).length > 0))}
 					<div class="ml-[1.05rem] flex flex-col gap-0.5 border-l border-sidebar-border pl-2">
-						{#each ungrouped as menuItem (menuItem.key)}
-							{@const active = isActive(menuItem.path)}
-							<a
-								href={menuItem.path}
-								title={menuItem.label}
-								onclick={handleNavigate}
-								class={cn(
-									'truncate rounded-md px-2 py-1.5 text-[13px] font-normal transition-colors',
-									active
-										? 'bg-sidebar-accent text-sidebar-accent-foreground'
-										: 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-								)}
-							>
-								{menuItem.label}
-							</a>
-						{/each}
+						{@render menuTree(ungrouped, handleNavigate)}
 
 						{#each MENU_GROUP_ORDER as level (level)}
 							{@const items = byLevel.get(level) ?? []}
@@ -223,22 +308,7 @@
 									</button>
 									{#if groupOpen}
 										<div class="ml-[0.9rem] flex flex-col gap-0.5 border-l border-sidebar-border pl-2">
-											{#each items as menuItem (menuItem.key)}
-												{@const active = isActive(menuItem.path)}
-												<a
-													href={menuItem.path}
-													title={menuItem.label}
-													onclick={handleNavigate}
-													class={cn(
-														'truncate rounded-md px-2 py-1.5 text-[13px] font-normal transition-colors',
-														active
-															? 'bg-sidebar-accent text-sidebar-accent-foreground'
-															: 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-													)}
-												>
-													{menuItem.label}
-												</a>
-											{/each}
+											{@render menuTree(items, handleNavigate)}
 										</div>
 									{/if}
 								</div>
@@ -255,7 +325,8 @@
 	{@const byLevel = groupByLevel(flyoutGroup)}
 	{@const ungrouped = byLevel.get(0) ?? []}
 	<div
-		class="fixed z-50 w-56 rounded-lg border border-sidebar-border bg-sidebar p-2 text-sidebar-foreground shadow-lg"
+		bind:this={flyoutEl}
+		class="fixed z-50 max-h-[calc(100svh-1rem)] w-56 overflow-y-auto rounded-lg border border-sidebar-border bg-sidebar p-2 text-sidebar-foreground shadow-lg scrollbar-thin"
 		style={`top: ${flyoutPos.top}px; left: ${flyoutPos.left}px;`}
 		onmouseenter={keepFlyoutOpen}
 		onmouseleave={scheduleCloseFlyout}
@@ -267,22 +338,7 @@
 			{flyoutGroup.label}
 		</p>
 		<div class="flex flex-col gap-0.5">
-			{#each ungrouped as menuItem (menuItem.key)}
-				{@const active = isActive(menuItem.path)}
-				<a
-					href={menuItem.path}
-					title={menuItem.label}
-					onclick={handleFlyoutNavigate}
-					class={cn(
-						'truncate rounded-md px-2 py-1.5 text-[13px] font-normal transition-colors',
-						active
-							? 'bg-sidebar-accent text-sidebar-accent-foreground'
-							: 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-					)}
-				>
-					{menuItem.label}
-				</a>
-			{/each}
+			{@render menuTree(ungrouped, handleFlyoutNavigate)}
 
 			{#each MENU_GROUP_ORDER as level (level)}
 				{@const items = byLevel.get(level) ?? []}
@@ -293,22 +349,7 @@
 							<GroupIcon class="size-3 shrink-0" />
 							{MENU_GROUP_LABEL[level]}
 						</p>
-						{#each items as menuItem (menuItem.key)}
-							{@const active = isActive(menuItem.path)}
-							<a
-								href={menuItem.path}
-								title={menuItem.label}
-								onclick={handleFlyoutNavigate}
-								class={cn(
-									'truncate rounded-md px-2 py-1.5 pl-4 text-[13px] font-normal transition-colors',
-									active
-										? 'bg-sidebar-accent text-sidebar-accent-foreground'
-										: 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-								)}
-							>
-								{menuItem.label}
-							</a>
-						{/each}
+						{@render menuTree(items, handleFlyoutNavigate, 'pl-4')}
 					</div>
 				{/if}
 			{/each}

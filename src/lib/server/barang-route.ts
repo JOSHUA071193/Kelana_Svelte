@@ -175,8 +175,14 @@ export function barangRoute(variant: BarangVariant): {
 				}
 				return { success: true, focusId: id };
 			} catch (err) {
-				console.error('[barang]', err);
-				return fail(500, { error: 'Gagal menyimpan ke database.' });
+				console.error(`[barang] ${variant} ${id ? 'edit ' + id : 'tambah'} gagal:`, err);
+				// IX_mProduk is unique on (PrinsipalID, ProdukID) across every member, a wider rule than
+				// the member check above.
+				const number = (err as { number?: number }).number;
+				if (number === 2601 || number === 2627) {
+					return fail(400, { error: `Produk ID "${parsed.values.ProdukID ?? ''}" sudah dipakai untuk prinsipal ini.` });
+				}
+				return fail(500, { error: `Gagal menyimpan ke database: ${(err as Error).message ?? err}` });
 			}
 		},
 		remove: async ({ request, locals }) => {

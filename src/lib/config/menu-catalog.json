@@ -18,8 +18,8 @@
 				{ "nama": "Rencana Kunjungan Salesman", "path": "/sales/master/rencana-kunjungan", "level": 1, "urutan": 120, "cot": "Sales119.aspx" },
 				{ "nama": "PO Pink / Permintaan Impor Barang", "path": "/sales/po-pink", "level": 2, "urutan": 200, "cot": "Sales221.aspx" },
 				{ "nama": "Sales Order", "path": "/sales/so", "level": 2, "urutan": 210, "cot": "Sales210.aspx" },
-				{ "nama": "Generate Sales Order", "path": "/sales/generate-so", "level": 2, "urutan": 220, "cot": "Sales211.aspx" },
-				{ "nama": "Monitoring Proses Sales Order", "path": "/sales/monitoring-so", "level": 2, "urutan": 230, "cot": "Sales219.aspx" },
+				{ "nama": "Generate Sales Order", "path": "/sales/so/generate", "level": 2, "urutan": 220, "cot": "Sales211.aspx" },
+				{ "nama": "Monitoring Proses Sales Order", "path": "/sales/so/monitoring", "level": 2, "urutan": 230, "cot": "Sales219.aspx" },
 				{ "nama": "Faktur Penjualan", "path": "/sales/faktur", "level": 2, "urutan": 240, "cot": "Sales213.aspx" },
 				{ "nama": "Kwitansi Penjualan", "path": "/sales/kwitansi", "level": 2, "urutan": 250, "cot": "Sales220.aspx" },
 				{ "nama": "Retur Penjualan", "path": "/sales/retur", "level": 2, "urutan": 260, "cot": "Sales214.aspx" },
@@ -39,6 +39,7 @@
 				{ "nama": "Generate Purchase Order", "path": "/purchase/generate-po", "level": 2, "urutan": 100, "cot": "Purchase21.aspx" },
 				{ "nama": "Generate Uang Muka Pembelian", "path": "/purchase/uang-muka", "level": 2, "urutan": 110, "cot": "Purchase24.aspx" },
 				{ "nama": "Penerimaan Pembelian Barang", "path": "/purchase/penerimaan", "level": 2, "urutan": 120, "cot": "Purchase22.aspx" },
+				{ "nama": "PIB Import", "path": "/purchase/pib", "level": 2, "urutan": 125, "cot": "PIB11.aspx" },
 				{ "nama": "Akuisisi Faktur Pembelian", "path": "/purchase/akuisisi-faktur", "level": 2, "urutan": 130, "cot": "Purchase25.aspx" },
 				{ "nama": "Closing Purchase Order", "path": "/purchase/closing-po", "level": 2, "urutan": 140, "cot": "Purchase26.aspx" },
 				{ "nama": "Pengeluaran Retur Pembelian", "path": "/purchase/retur", "level": 2, "urutan": 150, "cot": "Purchase23.aspx" },
@@ -61,6 +62,7 @@
 				{ "nama": "Koreksi Stok (-)", "path": "/inventory/koreksi-minus", "level": 2, "urutan": 150, "cot": "Inventory22.aspx" },
 				{ "nama": "Koreksi Stok (+)", "path": "/inventory/koreksi-plus", "level": 2, "urutan": 160, "cot": "Inventory23.aspx" },
 				{ "nama": "Closing Stok Barang", "path": "/inventory/closing-stok", "level": 2, "urutan": 170, "cot": "Inventory27.aspx" },
+				{ "nama": "Stok Opname", "path": "/inventory/stok-opname", "level": 2, "urutan": 175, "cot": "Inventory24.aspx" },
 				{ "nama": "Generate Form Stok Opname", "path": "/inventory/stok-opname/generate", "level": 2, "urutan": 180, "cot": "Inventory241.aspx" },
 				{ "nama": "Entry Fisik Stok Opname", "path": "/inventory/stok-opname/entry", "level": 2, "urutan": 190, "cot": "Inventory242.aspx" },
 				{ "nama": "Proses Stok Opname & Adjustment", "path": "/inventory/stok-opname/proses", "level": 2, "urutan": 200, "cot": "Inventory243.aspx" },
@@ -126,6 +128,16 @@
 				{ "nama": "Neraca", "path": "/gl/report/neraca", "level": 3, "urutan": 240, "cot": "ReportGL5.aspx" },
 				{ "nama": "Rugi/Laba - Cost Center", "path": "/gl/report/rugi-laba-cost-center", "level": 3, "urutan": 250, "cot": "ReportGL6.aspx" },
 				{ "nama": "Arus Kas/Bank", "path": "/gl/report/arus-kas", "level": 3, "urutan": 260, "cot": "ReportGL7.aspx" }
+			]
+		},
+		{
+			"nama": "Mobile App",
+			"icon": "smartphone",
+			"urutan": 70,
+			"sub": [
+				{ "nama": "Setup User", "path": "/mobile/setup-user", "level": 1, "urutan": 10, "cot": "Mobile01.aspx" },
+				{ "nama": "Pengaturan Judul Aktivitas", "path": "/mobile/judul-aktivitas", "level": 1, "urutan": 20, "cot": "Mobile02.aspx" },
+				{ "nama": "Aktivitas", "path": "/mobile/report/aktivitas", "level": 3, "urutan": 210, "cot": "ReportMOB01.aspx" }
 			]
 		}
 	]

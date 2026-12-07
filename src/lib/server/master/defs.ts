@@ -407,6 +407,32 @@ export const MASTER_PAGES: MasterPageDef[] = [
 				]
 			}
 		]
+	},
+
+	// --- Mobile App -----------------------------------------------------------------------
+	{
+		path: '/mobile/judul-aktivitas',
+		title: 'Pengaturan Judul Aktivitas',
+		tabs: [
+			{
+				// mMobile_Dropdown1: the titles the mobile app offers per activity (Aktivitas = Visit).
+				// One list for every member, as in COT. A new title starts active (COT left the hidden
+				// StatusAktif empty); delete is switched off there, so Delete here switches the title off.
+				id: 'judul',
+				title: 'Judul',
+				cot: 'mMobile_Dropdown1',
+				table: 'mMobileDropdown',
+				key: { column: 'ID', name: 'id', label: 'Id', kind: 'identity' },
+				fields: [
+					{ name: 'tipe', column: 'TipeTrans', label: 'Jenis Aktivitas', type: 'select', required: true, options: opts('Aktivitas', 'Call'), defaultFirst: true },
+					text('keterangan', 'Keterangan', 'Judul Aktivitas', 250, { uppercase: false }),
+					{ ...aktif('StatusAktif', 'Status Aktif'), createForm: false }
+				],
+				audit: { createUser: 'created_by', createDate: 'created_at', editUser: 'updated_by', editDate: 'updated_at' },
+				activeColumn: 'StatusAktif',
+				orderBy: '[TipeTrans], [Keterangan]'
+			}
+		]
 	}
 ];
 

@@ -1,5 +1,5 @@
 import { queryWith } from '$lib/server/db';
-import { formatLegacyStamp } from '$lib/server/legacy-date';
+import { formatLegacyDate, formatLegacyStamp } from '$lib/server/legacy-date';
 import { buildFilterSql, buildOrderBy, type SqlColumnMap } from '$lib/server/services/sql-filter';
 import type { Customer, CustomerDetail, CustomerLookups } from '$lib/types/customer';
 import type { PaginatedResult, PaginationParams } from '$lib/types';
@@ -238,7 +238,7 @@ export async function deactivateCustomer(memberId: number, id: string, actor: st
 /** Kontak Person (mCustomer_CP), Kredit Limit per Prinsipal and Log of one customer. */
 export async function getCustomerDetail(memberId: number, id: string): Promise<CustomerDetail | null> {
 	const p = { memberId, id };
-	const [head, kontak, limit, log] = await Promise.all([
+	const [head, kontak, limit, log, berkas] = await Promise.all([
 		queryWith<Row>(
 			`SELECT a.CustomerID, a.CustomerName, h.SalesmanID, i.NamaSalesman FROM dbo.mCustomer a
 			 LEFT JOIN dbo.mCustomerBySalesman h ON h.MemberID = a.MemberID AND h.CustomerID = a.CustomerID
@@ -261,7 +261,8 @@ export async function getCustomerDetail(memberId: number, id: string): Promise<C
 			`SELECT LineID, Keterangan, UserCreate, DateCreate, UserEdit, DateEdit FROM dbo.mCustomer_Log
 			 WHERE MemberID = @memberId AND CustomerID = @id ORDER BY DateCreate DESC, LineID DESC`,
 			p
-		)
+		),
+		queryWith<Row>(`${BERKAS_FROM} AND b.CustomerID = @id ORDER BY b.Tgl_Deskripsi DESC, a.AbsenID3 DESC`, p)
 	]);
 	if (!head[0]) return null;
 	return {
@@ -290,8 +291,44 @@ export async function getCustomerDetail(memberId: number, id: string): Promise<C
 			dateCreate: formatLegacyStamp(r.DateCreate as Date),
 			userEdit: s(r.UserEdit),
 			dateEdit: formatLegacyStamp(r.DateEdit as Date)
+		})),
+		berkas: berkas.map((r) => ({
+			id: String(r.AbsenID3),
+			userName: s(r.UserName),
+			tglUpload: formatLegacyStamp(r.Tgl_Deskripsi as Date),
+			tglRencana: formatLegacyDate(r.Tgl as Date),
+			judul: s(r.Judul),
+			deskripsi: s(r.Deskripsi),
+			fileName: s(r.FileName),
+			contentType: s(r.ContentType),
+			hasFile: !!s(r.FilePath)
 		}))
 	};
+}
+
+/**
+ * Berkas - Call (COT ReportMobile_04): tAbsen3 files of "Call" visits not deleted in the mobile
+ * app. tAbsen has no MemberID, so the member comes from the customer.
+ */
+const BERKAS_FROM = `SELECT a.AbsenID3, a.FileName, a.FilePath, a.ContentType, b.UserName, b.Tgl_Deskripsi, b.Deskripsi,
+		d.Keterangan AS Judul, e.Tgl
+	 FROM dbo.tAbsen3 a
+	 INNER JOIN dbo.tAbsen2 b ON a.AbsenID2 = b.AbsenID2
+	 INNER JOIN dbo.mCustomer c ON c.CustomerID = b.CustomerID AND c.MemberID = @memberId
+	 LEFT JOIN dbo.mMobileDropdown d ON b.JudulID = d.ID
+	 LEFT JOIN dbo.tAbsen1 e ON b.AbsenID1 = e.AbsenID1
+	 WHERE b.TipeTrans = 'Call' AND b.date_delete IS NULL`;
+
+/** One Berkas row's stored file, for serving it. */
+export async function getCustomerBerkasFile(
+	memberId: number,
+	id: string
+): Promise<{ filePath: string; fileName: string; contentType: string } | undefined> {
+	if (!/^\d+$/.test(id)) return undefined;
+	const rows = await queryWith<Row>(`${BERKAS_FROM} AND a.AbsenID3 = @absenId`, { memberId, absenId: Number(id) });
+	const r = rows[0];
+	if (!r || !s(r.FilePath)) return undefined;
+	return { filePath: s(r.FilePath), fileName: s(r.FileName), contentType: s(r.ContentType) };
 }
 
 /* ---- Detail grids (COT mCustomerSales2/3/4) and "PINDAH SALESMAN" ---------------------------
@@ -408,4 +445,30 @@ export async function moveSalesman(memberId: number, customerId: string, salesma
 		   VALUES (@memberId, @div, @salesmanId, @customerId, @actor, GETDATE(), @actor, GETDATE());`,
 		{ memberId, customerId, salesmanId, actor }
 	);
+}
+
+/** Print of Kontak Person (sp_rpt_sales_CustCP → rpt_sales_CustCP.mrt): the customer and its active contacts. */
+export async function getCustomerCpPrint(memberId: number, id: string) {
+	const p = { memberId, id };
+	const [head, kontak] = await Promise.all([
+		queryWith<Row>(
+			`SELECT a.CustomerID, a.CustomerName, a.CustomerAddress, c.NamaCustGroup FROM dbo.mCustomer a
+			 LEFT JOIN dbo.mCustGroup c ON c.MemberID = a.MemberID AND c.CustGroup = a.CustGroup
+			 WHERE a.MemberID = @memberId AND a.CustomerID = @id`,
+			p
+		),
+		queryWith<Row>(
+			`SELECT LineID, KontakPerson, Jabatan, Phone, Email FROM dbo.mCustomer_CP
+			 WHERE MemberID = @memberId AND CustomerID = @id AND StatusAktif = 1 ORDER BY LineID`,
+			p
+		)
+	]);
+	if (!head[0]) return null;
+	return {
+		customerId: s(head[0].CustomerID),
+		customerName: s(head[0].CustomerName),
+		customerAddress: s(head[0].CustomerAddress),
+		namaCustGroup: s(head[0].NamaCustGroup),
+		kontak: kontak.map((r) => ({ id: String(r.LineID), kontakPerson: s(r.KontakPerson), jabatan: s(r.Jabatan), phone: s(r.Phone), email: s(r.Email) }))
+	};
 }
