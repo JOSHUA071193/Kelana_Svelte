@@ -9,25 +9,25 @@
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import ChevronsUpDown from '@lucide/svelte/icons/chevrons-up-down';
 
-	/** `compact`: just the avatar (the menu it opens still shows the name and division). */
+	/** `compact`: the tab-bar size, the avatar with the name and division in small type (avatar only below md). */
 	let { user, compact = false }: { user: SessionUser; compact?: boolean } = $props();
 	let logoutForm: HTMLFormElement | undefined = $state();
+	/** The division, or Administrator for an admin without one. */
+	const role = $derived(user.divisionName ?? (user.isAdmin ? 'Administrator' : 'Tanpa Divisi'));
 </script>
 
 {#snippet trigger(props: Record<string, unknown>)}
 	<button
 		{...props}
 		type="button"
-		class="flex w-full items-center gap-2 rounded-md text-left text-sm transition-colors hover:bg-accent {compact ? 'p-0.5' : 'px-2 py-1.5'}"
+		class="flex w-full items-center gap-2 rounded-md text-left text-sm transition-colors hover:bg-accent {compact ? 'py-0.5 pr-1.5 pl-0.5' : 'px-2 py-1.5'}"
 	>
-		<UserAvatar name={user.name} avatarColor={user.avatarColor} avatarUrl={user.avatarUrl} class="{compact ? 'size-7' : 'size-8'} text-xs" />
-		{#if !compact}
-			<span class="hidden min-w-0 flex-col leading-tight sm:flex">
-				<span class="truncate font-medium">{user.name}</span>
-				<span class="truncate text-xs text-muted-foreground">{user.divisionName ?? 'Tanpa Divisi'}</span>
-			</span>
-			<ChevronsUpDown class="ml-auto hidden size-3.5 text-muted-foreground sm:block" />
-		{/if}
+		<UserAvatar name={user.name} avatarColor={user.avatarColor} avatarUrl={user.avatarUrl} class="{compact ? 'size-7' : 'size-8'} shrink-0 text-xs" />
+		<span class="hidden min-w-0 flex-col leading-tight {compact ? 'max-w-44 md:flex' : 'sm:flex'}">
+			<span class="truncate font-medium {compact ? 'text-xs' : ''}">{user.name}</span>
+			<span class="truncate text-muted-foreground {compact ? 'text-[11px]' : 'text-xs'}">{role}</span>
+		</span>
+		<ChevronsUpDown class="ml-auto hidden size-3.5 shrink-0 text-muted-foreground {compact ? 'md:block' : 'sm:block'}" />
 	</button>
 {/snippet}
 
@@ -48,7 +48,7 @@
 	<DropdownMenu.Content align="end" class="w-56">
 		<div class="px-2 py-1.5">
 			<p class="truncate text-sm font-medium">{user.name}</p>
-			<p class="truncate text-xs text-muted-foreground">{user.divisionName ?? 'Tanpa Divisi'}</p>
+			<p class="truncate text-xs text-muted-foreground">{role}</p>
 		</div>
 		<DropdownMenu.Separator />
 		<DropdownMenu.Item class="cursor-pointer" onSelect={() => goto('/profile')}>
