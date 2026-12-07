@@ -220,7 +220,7 @@
 	</DataTable>
 	{#if data.report === 'mutasi'}
 		<p class="mt-2 text-xs text-muted-foreground">
-			Seperti di COT, Mutasi Kredit hanya menghitung pembayaran atas faktur yang tanggalnya di bulan yang sama; sisa per faktur ada di Detail Mutasi.
+			Mutasi Kredit hanya menghitung pembayaran atas faktur yang tanggalnya di bulan yang sama; sisa per faktur ada di Detail Mutasi.
 		</p>
 	{/if}
 </div>

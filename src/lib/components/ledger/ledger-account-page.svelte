@@ -146,7 +146,7 @@
 		{/snippet}
 	</DataTable>
 	<p class="mt-2 text-xs text-muted-foreground">
-		Daftar ini hanya untuk dilihat, seperti di COT. Ubah datanya di
+		Daftar ini hanya untuk dilihat. Ubah datanya di
 		<a href={t.href} class="underline">{t.source}</a>, lalu klik <strong>Sinchronisasi Data</strong>. Klik kanan (atau klik dua kali) baris → View.
 	</p>
 </div>

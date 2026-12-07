@@ -141,7 +141,7 @@
 </div>
 
 <p class="mt-2 text-xs text-muted-foreground">
-	Seperti di COT, Qty Masuk dan Qty Keluar menghitung transaksi gudang ini sejak awal periode yang dipilih.
+	Qty Masuk dan Qty Keluar menghitung transaksi gudang ini sejak awal periode yang dipilih.
 </p>
 
 <Dialog.Root bind:open={pilihOpen}>

@@ -105,7 +105,7 @@
 	<Dialog.Content class="max-h-[92vh] grid-cols-1 overflow-y-auto sm:max-w-3xl">
 		<Dialog.Header>
 			<Dialog.Title>{creating ? 'Tambah Item Retur' : `Edit Item ${line?.produkId}`}</Dialog.Title>
-			<Dialog.Description>Kotor, potongan dan netto dihitung otomatis seperti di COT.</Dialog.Description>
+			<Dialog.Description>Kotor, potongan dan netto dihitung otomatis.</Dialog.Description>
 		</Dialog.Header>
 		<form
 			method="POST"

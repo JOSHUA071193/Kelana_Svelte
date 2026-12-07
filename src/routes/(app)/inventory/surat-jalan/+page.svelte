@@ -195,7 +195,7 @@
 		{#if isSj}
 			Surat jalan bertanggal di rentang di atas (Get Data untuk mengganti). Klik kanan → Lihat Detail, Edit Keterangan atau Cetak SJ; klik dua kali untuk melihat item.
 		{:else}
-			Surat jalan yang statusnya diubah menjadi {SJ_TABS.find((t) => t.id === data.tab)?.label} pada rentang di atas. Qty retur (RT) dihitung negatif, seperti COT.
+			Surat jalan yang statusnya diubah menjadi {SJ_TABS.find((t) => t.id === data.tab)?.label} pada rentang di atas. Qty retur (RT) dihitung negatif.
 		{/if}
 	</p>
 </div>
