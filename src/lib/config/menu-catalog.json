@@ -27,7 +27,8 @@
 				{ "nama": "Aktivitas Harian", "path": "/sales/aktivitas-harian", "level": 2, "urutan": 280, "cot": "Sales217.aspx" },
 				{ "nama": "Aktivitas Harian Salesman", "path": "/sales/aktivitas-salesman", "level": 2, "urutan": 290, "cot": "Sales218.aspx" },
 				{ "nama": "Daftar Sales Order", "path": "/sales/report/daftar-so", "level": 3, "urutan": 300, "cot": "ReportSales1.aspx" },
-				{ "nama": "Stok Akhir Barang", "path": "/sales/report/stok-akhir", "level": 3, "urutan": 310, "cot": "ReportSales2.aspx" }
+				{ "nama": "Stok Akhir Barang", "path": "/sales/report/stok-akhir", "level": 3, "urutan": 310, "cot": "ReportSales2.aspx" },
+				{ "nama": "Customer Kontak Person", "path": "/sales/report/customer-kontak-person", "level": 3, "urutan": 320 }
 			]
 		},
 		{
