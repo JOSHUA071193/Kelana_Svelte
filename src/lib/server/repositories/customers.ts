@@ -446,3 +446,29 @@ export async function moveSalesman(memberId: number, customerId: string, salesma
 		{ memberId, customerId, salesmanId, actor }
 	);
 }
+
+/** Print of Kontak Person (sp_rpt_sales_CustCP → rpt_sales_CustCP.mrt): the customer and its active contacts. */
+export async function getCustomerCpPrint(memberId: number, id: string) {
+	const p = { memberId, id };
+	const [head, kontak] = await Promise.all([
+		queryWith<Row>(
+			`SELECT a.CustomerID, a.CustomerName, a.CustomerAddress, c.NamaCustGroup FROM dbo.mCustomer a
+			 LEFT JOIN dbo.mCustGroup c ON c.MemberID = a.MemberID AND c.CustGroup = a.CustGroup
+			 WHERE a.MemberID = @memberId AND a.CustomerID = @id`,
+			p
+		),
+		queryWith<Row>(
+			`SELECT LineID, KontakPerson, Jabatan, Phone, Email FROM dbo.mCustomer_CP
+			 WHERE MemberID = @memberId AND CustomerID = @id AND StatusAktif = 1 ORDER BY LineID`,
+			p
+		)
+	]);
+	if (!head[0]) return null;
+	return {
+		customerId: s(head[0].CustomerID),
+		customerName: s(head[0].CustomerName),
+		customerAddress: s(head[0].CustomerAddress),
+		namaCustGroup: s(head[0].NamaCustGroup),
+		kontak: kontak.map((r) => ({ id: String(r.LineID), kontakPerson: s(r.KontakPerson), jabatan: s(r.Jabatan), phone: s(r.Phone), email: s(r.Email) }))
+	};
+}

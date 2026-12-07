@@ -11,6 +11,8 @@
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import { toast } from '$lib/components/ui/sonner';
 	import ConfirmDialog from '$lib/components/shared/confirm-dialog.svelte';
+	import PrintPreviewDialog from '$lib/components/shared/print-preview-dialog.svelte';
+	import Printer from '@lucide/svelte/icons/printer';
 	import MaskedNumberInput from '$lib/components/shared/masked-number-input.svelte';
 	import LoaderCircle from '@lucide/svelte/icons/loader-circle';
 	import Plus from '@lucide/svelte/icons/plus';
@@ -30,6 +32,8 @@
 	type Log = CustomerDetail['log'][number];
 
 	let tab = $state<'kontak' | 'limit' | 'log' | 'berkas'>('kontak');
+	/** Print (mCustomerSales3 → rpt_sales_CustCP.mrt): the customer's active contacts. */
+	let printSrc = $state<string | null>(null);
 
 	/* Berkas - Call: thumbnails for images, a file link otherwise; click opens the preview. */
 	type Berkas = CustomerDetail['berkas'][number];
@@ -126,6 +130,12 @@
 		<Button size="sm" class="mb-1" onclick={() => openForm(tab === 'kontak' ? { kind: 'kontak', row: null } : { kind: 'log', row: null })}>
 			<Plus />
 			Tambah
+		</Button>
+	{/if}
+	{#if tab === 'kontak'}
+		<Button size="sm" variant="outline" class="mb-1" onclick={() => (printSrc = `/sales/master/customer/cetak-cp/${encodeURIComponent(detail.customerId)}`)}>
+			<Printer />
+			Print
 		</Button>
 	{/if}
 </div>
@@ -444,3 +454,5 @@
 	loading={confirmLoading}
 	onConfirm={() => confirmForm?.requestSubmit()}
 />
+
+<PrintPreviewDialog bind:src={printSrc} title={`Kontak Person ${detail.customerName}`} />
