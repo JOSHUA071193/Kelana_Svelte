@@ -103,6 +103,7 @@ import Mail from '@lucide/svelte/icons/mail';
 import MessageSquare from '@lucide/svelte/icons/message-square';
 import MessageCircle from '@lucide/svelte/icons/message-circle';
 import Phone from '@lucide/svelte/icons/phone';
+import Smartphone from '@lucide/svelte/icons/smartphone';
 import Bell from '@lucide/svelte/icons/bell';
 import BellRing from '@lucide/svelte/icons/bell-ring';
 import Send from '@lucide/svelte/icons/send';
@@ -295,6 +296,7 @@ export const ICON_REGISTRY: Record<string, Component<any>> = {
 	'message-square': MessageSquare,
 	'message-circle': MessageCircle,
 	phone: Phone,
+	smartphone: Smartphone,
 	bell: Bell,
 	'bell-ring': BellRing,
 	send: Send,

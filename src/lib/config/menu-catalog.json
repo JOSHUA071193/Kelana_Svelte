@@ -129,6 +129,16 @@
 				{ "nama": "Rugi/Laba - Cost Center", "path": "/gl/report/rugi-laba-cost-center", "level": 3, "urutan": 250, "cot": "ReportGL6.aspx" },
 				{ "nama": "Arus Kas/Bank", "path": "/gl/report/arus-kas", "level": 3, "urutan": 260, "cot": "ReportGL7.aspx" }
 			]
+		},
+		{
+			"nama": "Mobile App",
+			"icon": "smartphone",
+			"urutan": 70,
+			"sub": [
+				{ "nama": "Setup User", "path": "/mobile/setup-user", "level": 1, "urutan": 10, "cot": "Mobile01.aspx" },
+				{ "nama": "Pengaturan Judul Aktivitas", "path": "/mobile/judul-aktivitas", "level": 1, "urutan": 20, "cot": "Mobile02.aspx" },
+				{ "nama": "Aktivitas", "path": "/mobile/report/aktivitas", "level": 3, "urutan": 210, "cot": "ReportMOB01.aspx" }
+			]
 		}
 	]
 }
