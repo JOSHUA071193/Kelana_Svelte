@@ -186,7 +186,7 @@
 		{/snippet}
 	</DataTable>
 	{#if data.report === 'trial'}
-		<p class="mt-2 text-xs text-muted-foreground">Perkiraan induk (cetak tebal) tidak punya saldo sendiri, seperti di COT.</p>
+		<p class="mt-2 text-xs text-muted-foreground">Perkiraan induk (cetak tebal) tidak punya saldo sendiri.</p>
 	{/if}
 </div>
 

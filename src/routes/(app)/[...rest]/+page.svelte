@@ -15,6 +15,6 @@
 	</div>
 	<EmptyModule
 		title="Belum dimigrasi"
-		description={`Halaman ini menggantikan ${data.cot} di aplikasi Code On Time dan sedang dalam proses migrasi.`}
+		description={'Halaman ini sedang dalam proses migrasi.'}
 	/>
 </div>

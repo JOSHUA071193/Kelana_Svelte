@@ -178,7 +178,7 @@
 	</div>
 </section>
 <p class="mt-2 text-xs text-muted-foreground">
-	Klik P.O untuk melihat barangnya. Print Laporan mencetak semua P.O pada periode ini beserta barangnya, seperti di COT.
+	Klik P.O untuk melihat barangnya. Print Laporan mencetak semua P.O pada periode ini beserta barangnya.
 </p>
 
 <Dialog.Root bind:open={periodeOpen}>

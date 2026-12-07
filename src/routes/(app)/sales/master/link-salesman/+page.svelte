@@ -144,7 +144,7 @@
 						{/each}
 					</Select.Content>
 				</Select.Root>
-				<p class="text-xs text-muted-foreground">Daftar: salesman aktif yang belum di-link ke user lain, seperti COT.</p>
+				<p class="text-xs text-muted-foreground">Daftar: salesman aktif yang belum di-link ke user lain.</p>
 			</div>
 			<Dialog.Footer>
 				<Button type="button" variant="outline" onclick={() => (open = false)} disabled={saving}>Batal</Button>

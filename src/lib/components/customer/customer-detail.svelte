@@ -404,7 +404,7 @@
 								</Select.Content>
 							</Select.Root>
 							<p class="text-xs text-muted-foreground">
-								Sekarang: {detail.namaSalesman || 'belum ada salesman'}. Daftar: salesman aktif yang tidak dipakai sebagai login, seperti COT.
+								Sekarang: {detail.namaSalesman || 'belum ada salesman'}. Daftar: salesman aktif yang tidak dipakai sebagai login.
 							</p>
 						</div>
 					{/if}

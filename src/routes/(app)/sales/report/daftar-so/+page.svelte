@@ -138,7 +138,7 @@
 	</DataTable>
 	<p class="mt-2 text-xs text-muted-foreground">
 		Sales Order yang sudah diproses (MANUAL / KONTRAK) pada periode di atas, satu baris per barang. Retrieve untuk mengganti periode;
-		Print Laporan mencetak laporan per SO seperti di COT.
+		Print Laporan mencetak laporan per SO.
 	</p>
 </div>
 

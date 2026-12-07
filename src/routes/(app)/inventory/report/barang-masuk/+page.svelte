@@ -137,7 +137,7 @@
 </div>
 
 <p class="mt-2 text-xs text-muted-foreground">
-	Klik penerimaan untuk melihat barangnya. Print Laporan mencetak semua penerimaan pada periode ini beserta barangnya, seperti di COT.
+	Klik penerimaan untuk melihat barangnya. Print Laporan mencetak semua penerimaan pada periode ini beserta barangnya.
 </p>
 
 <Dialog.Root bind:open={detailOpen} onOpenChange={(o) => !o && go({ lbm: null })}>

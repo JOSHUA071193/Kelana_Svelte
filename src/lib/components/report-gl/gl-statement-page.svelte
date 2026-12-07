@@ -304,7 +304,7 @@
 		{:else}
 			{#if data.line.tipe !== 'R' && data.details.length}
 				<p class="border-b px-3 py-2 text-xs text-amber-600 dark:text-amber-400">
-					Baris ini bertipe {tipeLabel(data.line.tipe)}: perkiraannya tidak dicetak, tetapi tetap ikut dijumlahkan ke T1/T2/T3 lewat rumusnya (seperti COT).
+					Baris ini bertipe {tipeLabel(data.line.tipe)}: perkiraannya tidak dicetak, tetapi tetap ikut dijumlahkan ke T1/T2/T3 lewat rumusnya.
 				</p>
 			{/if}
 			<table class="w-full text-sm">
