@@ -126,9 +126,7 @@
 				{ "nama": "Buku Besar", "path": "/gl/report/buku-besar", "level": 3, "urutan": 210, "cot": "ReportGL2.aspx" },
 				{ "nama": "Neraca Percobaan", "path": "/gl/report/neraca-percobaan", "level": 3, "urutan": 220, "cot": "ReportGL3.aspx" },
 				{ "nama": "Rugi/Laba", "path": "/gl/report/rugi-laba", "level": 3, "urutan": 230, "cot": "ReportGL4.aspx" },
-				{ "nama": "Neraca", "path": "/gl/report/neraca", "level": 3, "urutan": 240, "cot": "ReportGL5.aspx" },
-				{ "nama": "Rugi/Laba - Cost Center", "path": "/gl/report/rugi-laba-cost-center", "level": 3, "urutan": 250, "cot": "ReportGL6.aspx" },
-				{ "nama": "Arus Kas/Bank", "path": "/gl/report/arus-kas", "level": 3, "urutan": 260, "cot": "ReportGL7.aspx" }
+				{ "nama": "Neraca", "path": "/gl/report/neraca", "level": 3, "urutan": 240, "cot": "ReportGL5.aspx" }
 			]
 		},
 		{

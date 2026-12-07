@@ -97,7 +97,9 @@ for (const modul of CATALOG) {
 
 // Menus whose page was removed or merged into another one. Switched off (IsAktif = 0), never
 // deleted, so their permission rows and history stay intact.
-const RETIRED = [];
+// /gl/report/rugi-laba-cost-center and /gl/report/arus-kas (ReportGL6 / ReportGL7): empty pages in
+// COT, hidden from every role there (roles="xxxx"), so hidden here too.
+const RETIRED = ['/gl/report/rugi-laba-cost-center', '/gl/report/arus-kas'];
 
 let subPensiun = 0;
 for (const path of RETIRED) {
