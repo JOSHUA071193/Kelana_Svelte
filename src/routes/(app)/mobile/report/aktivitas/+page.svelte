@@ -8,6 +8,7 @@
 	import { DataTable, type DataTableColumn } from '$lib/components/data-table';
 	import { TableCell, TableRow } from '$lib/components/ui/table';
 	import * as Dialog from '$lib/components/ui/dialog';
+	import * as ContextMenu from '$lib/components/ui/context-menu';
 	import { Button } from '$lib/components/ui/button';
 	import { Label } from '$lib/components/ui/label';
 	import { toast } from '$lib/components/ui/sonner';
@@ -18,6 +19,7 @@
 	import Check from '@lucide/svelte/icons/check';
 	import ImageOff from '@lucide/svelte/icons/image-off';
 	import FileText from '@lucide/svelte/icons/file-text';
+	import Eye from '@lucide/svelte/icons/eye';
 	import { formatNumber } from '$lib/format';
 	import { tglMobile, type AktivitasTipe, type MobileAktivitas, type MobileTanggal } from '$lib/types/mobile-aktivitas';
 
@@ -40,12 +42,23 @@
 		{ key: 'createdAt', label: 'Dibuat', sortable: true, type: 'date' }
 	];
 
-	function select(item: MobileTanggal) {
+	function go(absen: string | null) {
 		const url = new URL(pageState.url);
-		if (data.selected?.id === item.id) url.searchParams.delete('absen');
-		else url.searchParams.set('absen', item.id);
-		goto(url, { keepFocus: true, noScroll: true });
+		if (absen) url.searchParams.set('absen', absen);
+		else url.searchParams.delete('absen');
+		return goto(url, { keepFocus: true, noScroll: true });
 	}
+
+	/* --- Detail popup: the day's Visit and Call ------------------------------------------------- */
+	let hariOpen = $state(false);
+	async function openHari(item: MobileTanggal) {
+		if (data.selected?.id !== item.id) await go(item.id);
+		tab = item.visit === 0 && item.call > 0 ? 'Call' : 'Visit';
+		hariOpen = true;
+	}
+	const closeHari = (open: boolean) => {
+		if (!open && data.selected && !detailOpen) go(null);
+	};
 
 	let tab = $state<AktivitasTipe>('Visit');
 	const list = $derived(tab === 'Visit' ? data.visits : data.calls);
@@ -107,91 +120,113 @@
 		searchPlaceholder="Cari tanggal..."
 	>
 		{#snippet row(item: MobileTanggal)}
-			<TableRow
-				onclick={() => select(item)}
-				class="cursor-pointer"
-				data-state={data.selected?.id === item.id ? 'selected' : undefined}
-				aria-selected={data.selected?.id === item.id}
-			>
-				<TableCell class="font-medium whitespace-nowrap">{tglMobile(item.tgl)}</TableCell>
-				<TableCell class="text-right tabular-nums">{formatNumber(item.visit)}</TableCell>
-				<TableCell class="text-right tabular-nums">{formatNumber(item.call)}</TableCell>
-				<TableCell>{#if item.isOpen}<Check class="size-4" />{/if}</TableCell>
-				<TableCell class="whitespace-nowrap">{tglMobile(item.createdAt)}</TableCell>
-			</TableRow>
+			<ContextMenu.Root>
+				<ContextMenu.Trigger>
+					{#snippet child({ props })}
+						<TableRow {...props} ondblclick={() => openHari(item)} data-state={data.selected?.id === item.id ? 'selected' : undefined} class="cursor-default">
+							<TableCell class="font-medium whitespace-nowrap">{tglMobile(item.tgl)}</TableCell>
+							<TableCell class="text-right tabular-nums">{formatNumber(item.visit)}</TableCell>
+							<TableCell class="text-right tabular-nums">{formatNumber(item.call)}</TableCell>
+							<TableCell>{#if item.isOpen}<Check class="size-4" />{/if}</TableCell>
+							<TableCell class="whitespace-nowrap">{tglMobile(item.createdAt)}</TableCell>
+						</TableRow>
+					{/snippet}
+				</ContextMenu.Trigger>
+				<ContextMenu.Content>
+					<ContextMenu.Item onSelect={() => openHari(item)}><Eye /> Lihat Detail</ContextMenu.Item>
+				</ContextMenu.Content>
+			</ContextMenu.Root>
 		{/snippet}
 	</DataTable>
-	<p class="mt-2 text-xs text-muted-foreground">Klik tanggal untuk melihat Visit dan Call hari itu.</p>
+	<p class="mt-2 text-xs text-muted-foreground">Klik dua kali atau klik kanan → Lihat Detail untuk melihat Visit dan Call hari itu.</p>
 </div>
 
-<div class="mt-6">
-	<div class="flex border-b">
-		{#each [{ t: 'Visit' as const, n: data.visits.length }, { t: 'Call' as const, n: data.calls.length }] as x (x.t)}
-			<button
-				type="button"
-				class={['-mb-px border-b-2 px-4 py-2 text-sm font-medium', tab === x.t ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground']}
-				onclick={() => (tab = x.t)}>{x.t} {#if data.selected}({x.n}){/if}</button
-			>
-		{/each}
-		{#if data.selected}<span class="ml-auto self-center text-sm text-muted-foreground">{tglMobile(data.selected.tgl)}</span>{/if}
-	</div>
-	<div class="overflow-auto rounded-b-md border border-t-0">
-		<table class="w-full text-sm">
-			<thead class="bg-background">
-				<tr class="border-b text-left text-muted-foreground">
-					<th class="px-3 py-2 font-medium">User Name</th>
-					{#if tab === 'Visit'}
-						<th class="px-3 py-2 font-medium">Foto</th>
-						<th class="px-3 py-2 font-medium">Tgl Check In</th>
-						<th class="px-3 py-2 font-medium">Tgl Check Out</th>
-						<th class="px-3 py-2 text-right font-medium">Deviasi (M)</th>
-					{/if}
-					<th class="px-3 py-2 font-medium">Nama Instansi</th>
-					<th class="px-3 py-2 font-medium">{tab === 'Visit' ? 'Tgl Deskripsi' : 'Tgl Call'}</th>
-					<th class="px-3 py-2 font-medium">Judul Aktivitas</th>
-					{#if tab === 'Call'}<th class="px-3 py-2 font-medium">Berkas</th>{/if}
-				</tr>
-			</thead>
-			<tbody>
-				{#each list as r (r.id)}
-					<tr class="cursor-pointer border-b last:border-0 hover:bg-muted/50" onclick={() => openDetail(r)}>
-						<td class="px-3 py-1.5 font-medium whitespace-nowrap">{r.userName}</td>
-						{#if tab === 'Visit'}
-							{@const foto = r.files.find((x) => isImage(x.contentType))}
-							<td class="px-3 py-1.5">
-								{#if foto && !broken[foto.id]}
-									<img
-										src={fileUrl(foto.id)}
-										alt="Foto {r.userName}"
-										loading="lazy"
-										class="size-12 rounded border bg-muted object-cover"
-										onerror={() => fail(foto.id)}
-									/>
-								{:else}
-									<ImageOff class="size-4 text-muted-foreground" aria-label={foto ? 'Foto tidak tersedia di server' : 'Tanpa foto'} />
+<Dialog.Root bind:open={hariOpen} onOpenChange={closeHari}>
+	<Dialog.Content class="max-h-[92vh] min-w-0 grid-cols-1 overflow-y-auto sm:max-w-[min(1100px,95vw)]">
+		<Dialog.Header>
+			<Dialog.Title>Aktivitas {tglMobile(data.selected?.tgl ?? '')}</Dialog.Title>
+			<Dialog.Description>Visit {data.visits.length} · Call {data.calls.length}</Dialog.Description>
+		</Dialog.Header>
+		{#if data.selected}
+			<div>
+				<div class="flex border-b">
+					{#each [{ t: 'Visit' as const, n: data.visits.length }, { t: 'Call' as const, n: data.calls.length }] as x (x.t)}
+						<button
+							type="button"
+							class={['-mb-px border-b-2 px-4 py-2 text-sm font-medium', tab === x.t ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground']}
+							onclick={() => (tab = x.t)}>{x.t} ({x.n})</button
+						>
+					{/each}
+				</div>
+				<div class="max-h-[60vh] overflow-auto rounded-b-md border border-t-0">
+					<table class="w-full text-sm">
+						<thead class="bg-background">
+							<tr class="border-b text-left text-muted-foreground">
+								<th class="px-3 py-2 font-medium">User Name</th>
+								{#if tab === 'Visit'}
+									<th class="px-3 py-2 font-medium">Foto</th>
+									<th class="px-3 py-2 font-medium">Tgl Check In</th>
+									<th class="px-3 py-2 font-medium">Tgl Check Out</th>
+									<th class="px-3 py-2 text-right font-medium">Deviasi (M)</th>
 								{/if}
-							</td>
-							<td class="px-3 py-1.5 whitespace-nowrap">{tglMobile(r.tglFoto)}</td>
-							<td class="px-3 py-1.5 whitespace-nowrap">{tglMobile(r.tglFotoOut)}</td>
-							<td class="px-3 py-1.5 text-right tabular-nums">{meter(r.deviasi)}</td>
-						{/if}
-						<td class="max-w-[320px] truncate px-3 py-1.5" title={r.customerName}>{r.customerName || r.customerId}</td>
-						<td class="px-3 py-1.5 whitespace-nowrap">{tglMobile(r.tglDeskripsi)}</td>
-						<td class="px-3 py-1.5">{r.judul}</td>
-						{#if tab === 'Call'}<td class="px-3 py-1.5 tabular-nums">{r.files.length || ''}</td>{/if}
-					</tr>
-				{:else}
-					<tr>
-						<td colspan="9" class="px-3 py-6 text-center text-muted-foreground">
-							{data.selected ? `Tidak ada ${tab} pada tanggal ini.` : 'Pilih tanggal di atas.'}
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
-	{#if data.selected}<p class="mt-2 text-xs text-muted-foreground">Klik baris untuk Lihat Data.</p>{/if}
-</div>
+								<th class="px-3 py-2 font-medium">Nama Instansi</th>
+								<th class="px-3 py-2 font-medium">{tab === 'Visit' ? 'Tgl Deskripsi' : 'Tgl Call'}</th>
+								<th class="px-3 py-2 font-medium">Judul Aktivitas</th>
+								{#if tab === 'Call'}<th class="px-3 py-2 font-medium">Berkas</th>{/if}
+							</tr>
+						</thead>
+						<tbody>
+							{#each list as r (r.id)}
+								<tr class="cursor-pointer border-b last:border-0 hover:bg-muted/50" onclick={() => openDetail(r)}>
+									<td class="px-3 py-1.5 font-medium whitespace-nowrap">{r.userName}</td>
+									{#if tab === 'Visit'}
+										{@const foto = r.files.find((x) => isImage(x.contentType))}
+										<td class="px-3 py-1.5">
+											{#if foto && !broken[foto.id]}
+												<img
+													src={fileUrl(foto.id)}
+													alt="Foto {r.userName}"
+													loading="lazy"
+													class="size-12 rounded border bg-muted object-cover"
+													onerror={() => fail(foto.id)}
+												/>
+											{:else}
+												<ImageOff class="size-4 text-muted-foreground" aria-label={foto ? 'Foto tidak tersedia di server' : 'Tanpa foto'} />
+											{/if}
+										</td>
+										<td class="px-3 py-1.5 whitespace-nowrap">{tglMobile(r.tglFoto)}</td>
+										<td class="px-3 py-1.5 whitespace-nowrap">{tglMobile(r.tglFotoOut)}</td>
+										<td class="px-3 py-1.5 text-right tabular-nums">{meter(r.deviasi)}</td>
+									{/if}
+									<td class="max-w-[320px] truncate px-3 py-1.5" title={r.customerName}>{r.customerName || r.customerId}</td>
+									<td class="px-3 py-1.5 whitespace-nowrap">{tglMobile(r.tglDeskripsi)}</td>
+									<td class="px-3 py-1.5">{r.judul}</td>
+									{#if tab === 'Call'}<td class="px-3 py-1.5 tabular-nums">{r.files.length || ''}</td>{/if}
+								</tr>
+							{:else}
+								<tr>
+									<td colspan="9" class="px-3 py-6 text-center text-muted-foreground">
+										Tidak ada {tab} pada tanggal ini.
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</div>
+			<p class="text-xs text-muted-foreground">Klik baris untuk Lihat Data.</p>
+		{/if}
+		<Dialog.Footer>
+			<Button
+				variant="outline"
+				onclick={() => {
+					hariOpen = false;
+					closeHari(false);
+				}}>Tutup</Button
+			>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
 
 <Dialog.Root bind:open={pilihOpen}>
 	<Dialog.Content class="sm:max-w-md">

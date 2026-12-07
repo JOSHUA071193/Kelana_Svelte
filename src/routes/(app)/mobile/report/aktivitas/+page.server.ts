@@ -11,7 +11,7 @@ export const load: PageServerLoad = async ({ url, locals }) => {
 	const memberId = await getMemberId(locals.user.username);
 	const p = await getGlPilihan(memberId, locals.user.username);
 	const pilihan = { tglStart: p.tglStart, tglEnd: p.tglEnd };
-	const result = await listMobileTanggal(pilihan, parseTableParams(url, '', 20));
+	const result = await listMobileTanggal(pilihan, parseTableParams(url, '', 10));
 	const absen = Number(url.searchParams.get('absen'));
 	const selected = Number.isSafeInteger(absen) && absen > 0 ? await getMobileTanggal(absen) : undefined;
 	const [visits, calls] = selected
