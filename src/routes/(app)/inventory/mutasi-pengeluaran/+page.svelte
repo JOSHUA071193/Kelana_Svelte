@@ -235,7 +235,7 @@
 		{#if isDraft}
 			Mutasi yang belum diproses. Klik kanan → Edit / Proses Approved Dokumen / Delete, atau klik dua kali untuk Edit.
 		{:else}
-			Mutasi yang sudah diproses. Klik kanan → Lihat Detail, Ekspedisi &amp; Print SJ Pinjaman (Mutasi Pinjaman), atau Print Mutasi (Mutasi Barang).
+			Mutasi yang sudah diproses. Klik kanan → Lihat Detail, Ekspedisi &amp; Print SJ Pinjaman (Mutasi Pinjaman), atau Print Mutasi (Mutasi Barang); klik dua kali untuk Lihat Detail.
 		{/if}
 	</p>
 </div>

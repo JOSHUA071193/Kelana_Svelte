@@ -224,6 +224,9 @@
 		</ContextMenu.Root>
 	{/snippet}
 </DataTable>
+<p class="mt-2 text-xs text-muted-foreground">
+	Klik kanan → Edit &amp; Akses / Reset Password / Delete, atau klik dua kali untuk Edit &amp; Akses.
+</p>
 
 <!--
 	After creating a user we stay on the list (the dialog already calls

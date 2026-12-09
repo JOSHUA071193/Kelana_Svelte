@@ -184,7 +184,8 @@
 </div>
 
 <p class="mt-2 text-xs text-muted-foreground">
-	Klik kanan customer → <strong>View</strong> untuk Kontak Person, Kredit Limit per Prinsipal, Log, Berkas - Call dan Pindah Salesman.
+	Klik kanan customer → <strong>View</strong> untuk Kontak Person, Kredit Limit per Prinsipal, Log, Berkas - Call dan Pindah Salesman; → Edit / Nonaktifkan.
+	Klik dua kali untuk Edit.
 </p>
 
 <Dialog.Root bind:open={viewOpen} onOpenChange={onViewChange}>

@@ -225,7 +225,7 @@
 		{#if isDraft}
 			{noun} yang belum diproses. Klik kanan → Edit / Approved Dokumen / Delete, atau klik dua kali untuk Edit.
 		{:else}
-			{noun} yang sudah diproses. Klik kanan → Lihat Detail{canPrint ? ` atau Print Form (${meta.sj})` : ''}.
+			{noun} yang sudah diproses. Klik kanan → Lihat Detail{canPrint ? ` atau Print Form (${meta.sj})` : ''}; klik dua kali untuk Lihat Detail.
 		{/if}
 	</p>
 </div>

@@ -224,7 +224,7 @@
 		{#if isDraft}
 			Hanya P.O buatan Anda yang belum diproses. Klik baris untuk melihat Detail; klik kanan → Edit / Proses Generate Purchase Order / Delete, atau klik dua kali untuk Edit.
 		{:else}
-			P.O buatan Anda yang sudah diproses. Klik baris untuk melihat Detail; klik kanan → Input Biaya Impor / Print PO.
+			P.O buatan Anda yang sudah diproses. Klik baris untuk melihat Detail; klik kanan → Input Biaya Impor / Print PO, atau klik dua kali untuk Input Biaya Impor.
 		{/if}
 	</p>
 </div>

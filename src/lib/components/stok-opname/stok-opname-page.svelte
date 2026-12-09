@@ -284,9 +284,9 @@
 		{:else if stage === 'generate'}
 			Klik kanan → Generate Form Stok Opname untuk mengisi daftar barang prinsipal, lalu Proses Approved Dokumen. Klik dua kali untuk Edit.
 		{:else if stage === 'entry'}
-			Klik kanan → Entry Stok Fisik untuk mengisi hasil hitung fisik, lalu Approved Dokumen Fisik.
+			Klik kanan → Entry Stok Fisik untuk mengisi hasil hitung fisik (atau klik dua kali), lalu Approved Dokumen Fisik.
 		{:else}
-			Klik kanan → Generate Saldo Akhir untuk menghitung ulang stok sistem, lalu Approved Proses Adjustment Stok untuk membukukan selisihnya.
+			Klik kanan → Generate Saldo Akhir untuk menghitung ulang stok sistem, lalu Approved Proses Adjustment Stok untuk membukukan selisihnya. Klik dua kali untuk Lihat Detail.
 		{/if}
 	</p>
 </div>

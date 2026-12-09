@@ -311,6 +311,7 @@
 						{/if}
 					</table>
 				</div>
+				<p class="text-xs text-muted-foreground">Klik kanan → Delete (atau ikon tempat sampah) untuk membuang barang.</p>
 			</section>
 		{/if}
 	</Dialog.Content>

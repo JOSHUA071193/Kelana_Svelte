@@ -146,6 +146,9 @@
 			</ContextMenu.Root>
 		{/snippet}
 	</DataTable>
+	<p class="mt-2 text-xs text-muted-foreground">
+		Klik kanan → Edit / Nonaktifkan, atau klik dua kali untuk Edit.
+	</p>
 </div>
 
 <BarangFormDialog bind:open={formOpen} item={editing} variant={data.variant} lookups={data.lookups} ppnRate={data.ppnRate} />

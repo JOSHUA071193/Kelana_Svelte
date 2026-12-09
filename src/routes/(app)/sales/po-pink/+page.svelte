@@ -193,7 +193,7 @@
 		{#if isDraft}
 			PO Pink yang belum diproses. Klik kanan → Edit / Proses / Delete, atau klik dua kali untuk Edit.
 		{:else}
-			PO Pink yang sudah diproses. Klik kanan → Lihat Detail / Cetak PO Pink / Cetak PO Putih / Batal (selama belum dibuat PO oleh Purchase).
+			PO Pink yang sudah diproses. Klik kanan → Lihat Detail / Cetak PO Pink / Cetak PO Putih / Batal (selama belum dibuat PO oleh Purchase); klik dua kali untuk Lihat Detail.
 		{/if}
 	</p>
 </div>

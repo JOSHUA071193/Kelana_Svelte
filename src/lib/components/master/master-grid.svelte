@@ -129,6 +129,9 @@
 			</ContextMenu.Root>
 		{/snippet}
 	</DataTable>
+	<p class="mt-2 text-xs text-muted-foreground">
+		Klik kanan → {editable ? 'Edit / ' : ''}{tab.softDelete ? 'Nonaktifkan' : 'Hapus'}{editable ? ', atau klik dua kali untuk Edit' : ''}.
+	</p>
 </section>
 
 <MasterFormDialog bind:open={formOpen} {tab} {prefix} item={editing} />

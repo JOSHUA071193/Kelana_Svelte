@@ -144,6 +144,7 @@
 		</ContextMenu.Root>
 	{/snippet}
 </DataTable>
+<p class="mt-2 text-xs text-muted-foreground">Klik kanan → Edit &amp; Akses / Delete, atau klik dua kali untuk Edit &amp; Akses.</p>
 
 <!-- Add only: like Add User, the new row shows on the list; open it to set its access. -->
 <DivisiFormDialog bind:open={formOpen} />

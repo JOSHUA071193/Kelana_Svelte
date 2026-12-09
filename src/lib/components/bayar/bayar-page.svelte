@@ -263,8 +263,9 @@
 			</Dialog.Description>
 		</Dialog.Header>
 		{#if editable}
-			<div>
+			<div class="flex flex-wrap items-center gap-3">
 				<Button size="sm" onclick={() => openLine(null)}><Plus /> Tambah Detail</Button>
+				<span class="text-xs text-muted-foreground">Klik dua kali baris (atau ikon pensil) untuk Edit detail; ikon tempat sampah untuk Hapus.</span>
 			</div>
 		{/if}
 		<div class="max-h-[60vh] overflow-auto rounded-md border">

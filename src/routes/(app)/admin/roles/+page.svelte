@@ -229,7 +229,7 @@
 			</Button>
 			{@render refreshButton()}
 		</div>
-		<p class="pb-2 text-xs text-muted-foreground">Geser (drag) baris pakai ikon ⣿ di kiri untuk mengatur urutan modul.</p>
+		<p class="pb-2 text-xs text-muted-foreground">Geser (drag) baris pakai ikon ⣿ di kiri untuk mengatur urutan modul. Klik kanan → Edit / Delete, atau klik dua kali untuk Edit.</p>
 		<div class="rounded-lg border">
 			<Table>
 				<TableHeader>
@@ -379,7 +379,8 @@
 		{:else}
 			<p class="pb-2 text-xs text-muted-foreground">
 				Geser (drag) baris pakai ikon ⣿ di kiri untuk mengatur urutan sub modul dalam
-				{shownGroup === 'all' ? 'modul ini' : 'group ini'}. Pilih Group di atas supaya daftarnya lebih pendek.
+				{shownGroup === 'all' ? 'modul ini' : 'group ini'}. Pilih Group di atas supaya daftarnya lebih pendek. Klik kanan → Edit /
+				Delete, atau klik dua kali untuk Edit.
 			</p>
 			<div class="rounded-lg border">
 				<Table>
