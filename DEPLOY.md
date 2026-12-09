@@ -294,17 +294,17 @@ the server.
    **Windows**, **x64**. Keep the page open; it shows the download commands and a
    registration token valid for one hour.
 2. On the server, run the page's **Download** commands in a folder of its own,
-   `C:\actions-runner-pnu` — not inside the site folder, not under a user profile, and **not**
-   `C:\actions-runner`, which already holds the runner of another site on this server. Each
-   runner keeps its own folder and its own Windows service; running `config.cmd` in another
-   runner's folder would reconfigure that one instead.
+   `C:\actions-runner-kelana` — not inside the site folder, not under a user profile, and
+   **not** the folder of any other site's runner on the same server. Each runner keeps its own
+   folder and its own Windows service; running `config.cmd` in another runner's folder would
+   reconfigure that one instead.
 3. Instead of the page's plain `config.cmd` line, configure it as a Windows service with the
-   `pnu-iis` label the workflow asks for (a label of its own, so the other site's runner never
+   `kelana-iis` label the workflow asks for (a label of its own, so another site's runner never
    picks up this deploy):
 
    ```powershell
-   .\config.cmd --url https://github.com/powergencloud/Svelte-PNU --token <TOKEN> `
-     --name pnu-svelte --labels pnu-iis --runasservice --windowslogonaccount "NT AUTHORITY\SYSTEM"
+   .\config.cmd --url https://github.com/JOSHUA071193/Kelana_Svelte --token <TOKEN> `
+     --name kelana-svelte --labels kelana-iis --runasservice --windowslogonaccount "NT AUTHORITY\SYSTEM"
    ```
 
    The service runs as SYSTEM because stopping and starting an app pool needs
@@ -313,11 +313,11 @@ the server.
 4. Back on the Runners page the runner shows **Idle**. Run the first deploy by hand to watch
    it: **Actions → Deploy ke IIS → Run workflow** (branch `main`).
 
-The defaults match PNU-SERVER: IIS site `pnu-demo` in `D:\www\DEMO\Svelte-PNU`, running in app
-pool **`demo`** (the pool name, not the site name, is what the script stops and starts). If the
-site lives somewhere other than that, set
-the repository variables `IIS_SITE_PATH` and `IIS_APP_POOL` (Settings → Secrets and variables
-→ Actions → Variables) rather than editing the workflow.
+Before the first run, set the repository variables `IIS_SITE_PATH` (the Kelana site folder)
+and `IIS_APP_POOL` (its app pool — the pool name, not the site name, is what the script stops
+and starts) under Settings → Secrets and variables → Actions → Variables. The workflow has no
+defaults: this repo started from Svelte-PNU, and a missing variable stops the run before it
+touches anything rather than deploying onto the PNU site.
 
 **Who can deploy:** anything that reaches `main` runs on the server as SYSTEM, so treat
 push/merge rights on `main` as deploy rights. Pull requests themselves never trigger it.

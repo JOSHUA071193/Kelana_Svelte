@@ -1,7 +1,9 @@
 # Builds and deploys to the IIS site on every push to main (a merged PR), or on demand from
-# Actions → "Deploy ke IIS" → Run workflow. Runs on the self-hosted runner installed on the web
-# server itself — see DEPLOY.md, "Deploy otomatis". The site folder and app pool can be
-# overridden with the repository variables IIS_SITE_PATH / IIS_APP_POOL.
+# Actions → "Deploy ke IIS" → Run workflow. Runs on the self-hosted runner installed on the
+# Kelana web server itself — see DEPLOY.md, "Deploy otomatis". The site folder and app pool come
+# only from the repository variables IIS_SITE_PATH / IIS_APP_POOL: there is no default, so the
+# run stops before touching anything until the Kelana server is set up. (This repo started from
+# Svelte-PNU; it must never deploy onto the PNU site.)
 name: Deploy ke IIS
 
 on:
@@ -16,14 +18,20 @@ concurrency:
 
 jobs:
   deploy:
-    # Its own label: the server also runs a runner for another site, which must never pick this up.
-    runs-on: [self-hosted, windows, pnu-iis]
+    # Its own label: a server may run runners for other sites, which must never pick this up.
+    runs-on: [self-hosted, windows, kelana-iis]
     timeout-minutes: 30
     env:
-      IIS_SITE_PATH: ${{ vars.IIS_SITE_PATH || 'D:\www\DEMO\Svelte-PNU' }}
-      # The pool, not the site: site "pnu-demo" runs in app pool "demo".
-      IIS_APP_POOL: ${{ vars.IIS_APP_POOL || 'demo' }}
+      IIS_SITE_PATH: ${{ vars.IIS_SITE_PATH }}
+      # The app pool, not the site name: it is what the deploy script stops and starts.
+      IIS_APP_POOL: ${{ vars.IIS_APP_POOL }}
     steps:
+      - name: Check target
+        shell: cmd
+        run: |
+          if "%IIS_SITE_PATH%"=="" (echo Repository variable IIS_SITE_PATH is not set. & exit /b 1)
+          if "%IIS_APP_POOL%"=="" (echo Repository variable IIS_APP_POOL is not set. & exit /b 1)
+
       # clean: false keeps node_modules between runs; scripts/ci-install.ps1 reinstalls only
       # when package-lock.json changed. vite build replaces build\ itself.
       - uses: actions/checkout@v7
