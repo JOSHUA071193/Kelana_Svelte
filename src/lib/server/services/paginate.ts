@@ -171,18 +171,27 @@ export function matchesFilterToken(rawCell: unknown, token: string): boolean {
 		case 'lte':
 			return Number(rawCell) <= Number(value);
 		case 'nbetween': {
-			const [min, max] = value.split(',').map(Number);
+			// Same as the SQL side: either side may be empty, and both ends count.
+			const [min = '', max = ''] = value.split(',');
+			if (rawCell === null || rawCell === undefined || strCell.trim() === '') return false;
 			const n = Number(rawCell);
-			return n >= min && n <= max;
+			if (Number.isNaN(n)) return false;
+			if (min !== '' && Number.isFinite(Number(min)) && n < Number(min)) return false;
+			if (max !== '' && Number.isFinite(Number(max)) && n > Number(max)) return false;
+			return true;
 		}
 		case 'before':
 			return new Date(strCell).getTime() < new Date(value).getTime();
 		case 'after':
 			return new Date(strCell).getTime() > new Date(value).getTime();
 		case 'dbetween': {
-			const [start, end] = value.split(',');
+			// Same as the SQL side: the end day counts whole, and either side may be empty.
+			const [start = '', end = ''] = value.split(',');
 			const t = new Date(strCell).getTime();
-			return t >= new Date(start).getTime() && t <= new Date(end).getTime();
+			if (strCell === '' || Number.isNaN(t)) return false;
+			if (start && t < new Date(start).getTime()) return false;
+			if (end && t >= new Date(end).getTime() + 86_400_000) return false;
+			return true;
 		}
 		default:
 			return true;

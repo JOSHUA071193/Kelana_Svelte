@@ -21,7 +21,7 @@
 	import DataTablePagination from './data-table-pagination.svelte';
 	import ColumnHeaderMenu from './column-header-menu.svelte';
 	import ColumnChooser from './column-chooser.svelte';
-	import { describeToken } from './filter-ops';
+	import { describeToken, hasColumnFilter } from './filter-ops';
 	import { tableDensity, initTableDensity, setTableDensity } from '$lib/table-density.svelte';
 	import type { DistinctResult } from '$lib/table-filter';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -288,7 +288,7 @@
 	let activeFilters = $derived.by(() => {
 		const list: { key: string; label: string; value: string }[] = [];
 		for (const col of columns) {
-			if (!col.filter) continue;
+			if (!hasColumnFilter(col)) continue;
 			const raw = pageState.url.searchParams.get(`${P}f_${col.key}`);
 			if (!raw) continue;
 			list.push({ key: col.key, label: col.label, value: describeToken(col, raw) });
@@ -307,7 +307,7 @@
 	function clearAllFilters() {
 		const patch: Record<string, string | number | undefined> = { page: 1 };
 		for (const col of columns) {
-			if (col.filter) patch[`f_${col.key}`] = undefined;
+			if (hasColumnFilter(col)) patch[`f_${col.key}`] = undefined;
 		}
 		updateParams(patch);
 	}
@@ -1420,7 +1420,7 @@
 							{/if}
 							{#if headerCells?.[col.key]}
 								{@render headerCells[col.key]()}
-							{:else if col.sortable || col.filter}
+							{:else if col.sortable || hasColumnFilter(col)}
 								<ColumnHeaderMenu
 									column={col}
 									sortDir={sortDirOf(col.key)}

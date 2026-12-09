@@ -43,7 +43,7 @@
 	import { Checkbox } from '$lib/components/ui/checkbox';
 	import * as Select from '$lib/components/ui/select';
 	import { formatDate, formatNumber } from '$lib/format';
-	import { SORT_LABELS, FILTER_SECTION_LABEL, FILTER_OPS, decodeToken } from './filter-ops';
+	import { SORT_LABELS, FILTER_SECTION_LABEL, FILTER_OPS, DATE_RANGE_PRESETS, decodeToken, hasColumnFilter } from './filter-ops';
 	import { decodeOneOfValues, encodeOneOf, type DistinctResult } from '$lib/table-filter';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
@@ -96,6 +96,10 @@
 
 	const type = $derived(column.type ?? 'text');
 	const ops = $derived(FILTER_OPS[type]);
+	/** Type-aware conditions (Text / Number / Date Filters): text-filter columns, and every date / number column with a filter. */
+	const showConditions = $derived(
+		column.filter === 'text' || ((type === 'date' || type === 'number') && column.filter !== 'select' && hasColumnFilter(column))
+	);
 
 	let open = $state(false);
 
@@ -281,12 +285,19 @@
 			return;
 		}
 		if (opDef.range) {
-			if (!advValue || !advValue2) return;
+			// A range may be open on one side: only "Dari" = from that day / value on, only "Sampai" = up to it.
+			if (!advValue && !advValue2) return;
 			onApply(`${advOp}:${advValue},${advValue2}`);
 		} else {
 			if (!advValue) return;
 			onApply(`${advOp}:${advValue}`);
 		}
+		open = false;
+	}
+
+	function applyDatePreset(range: () => [string, string]) {
+		const [start, end] = range();
+		onApply(`dbetween:${start},${end}`);
 		open = false;
 	}
 
@@ -341,6 +352,14 @@
 					'flex w-full items-center gap-1 rounded-sm px-0.5 py-0.5 text-left transition-colors hover:text-foreground',
 					'justify-center'
 				)}
+				data-tip={`${column.label}\nKlik untuk ${[
+					column.sortable && 'urutkan',
+					hasColumnFilter(column) &&
+						(type === 'date' ? 'filter rentang tanggal' : type === 'number' ? 'filter rentang nilai' : 'filter'),
+					(canFreeze || frozenLeft || frozenRight) && 'freeze'
+				]
+					.filter(Boolean)
+					.join(' / ')} kolom ini`}
 			>
 				<span class="truncate">{column.label}</span>
 				{#if sortDir === 'asc'}
@@ -424,7 +443,7 @@
 			{/if}
 		{/if}
 
-		{#if column.filter === 'text'}
+		{#if showConditions}
 			<div class="my-1.5 border-t"></div>
 			<p class="flex items-center gap-1.5 px-2 pb-1 text-xs font-medium text-muted-foreground">
 				<ListFilter class="size-3" />
@@ -446,17 +465,35 @@
 				<div class="flex items-center gap-1.5 px-2 pb-2">
 					{#if type === 'number'}
 						<!-- The filter token carries a plain number ("1250.5"); the field shows it masked. -->
-						<MaskedNumberInput
-							bind:value={() => toNumber(advValue), (v) => (advValue = v === null ? '' : String(v))}
-							decimals={2}
-							allowNegative
-							class="h-8 text-xs"
-							onkeydown={(e) => e.stopPropagation()}
-						/>
 						{#if activeOp.range}
-							<span class="text-xs text-muted-foreground">-</span>
+							<div class="grid min-w-0 flex-1 gap-1.5">
+								<div class="grid gap-1">
+									<span class="text-[11px] text-muted-foreground">Dari nilai</span>
+									<MaskedNumberInput
+										bind:value={() => toNumber(advValue), (v) => (advValue = v === null ? '' : String(v))}
+										decimals={2}
+										allowNegative
+										class="h-8 text-xs"
+										onkeydown={(e) => e.stopPropagation()}
+									/>
+								</div>
+								<div class="grid gap-1">
+									<span class="text-[11px] text-muted-foreground">Sampai nilai</span>
+									<MaskedNumberInput
+										bind:value={() => toNumber(advValue2), (v) => (advValue2 = v === null ? '' : String(v))}
+										decimals={2}
+										allowNegative
+										class="h-8 text-xs"
+										onkeydown={(e) => e.stopPropagation()}
+									/>
+								</div>
+								<p class="text-[11px] leading-tight text-muted-foreground">
+									Kosongkan salah satu untuk rentang terbuka (minimal / maksimal nilai itu).
+								</p>
+							</div>
+						{:else}
 							<MaskedNumberInput
-								bind:value={() => toNumber(advValue2), (v) => (advValue2 = v === null ? '' : String(v))}
+								bind:value={() => toNumber(advValue), (v) => (advValue = v === null ? '' : String(v))}
 								decimals={2}
 								allowNegative
 								class="h-8 text-xs"
@@ -466,11 +503,21 @@
 					{:else if type === 'date'}
 						<!-- Same guarded date input as every form; keys stay in the field, not the menu's type-ahead. -->
 						<!-- svelte-ignore a11y_no_static_element_interactions -->
-						<div class="flex min-w-0 flex-1 items-center gap-1.5" onkeydown={(e) => e.stopPropagation()}>
-							<DateField bind:value={advValue} class="h-8 text-xs" />
+						<div class="grid min-w-0 flex-1 gap-1.5" onkeydown={(e) => e.stopPropagation()}>
 							{#if activeOp.range}
-								<span class="text-xs text-muted-foreground">-</span>
-								<DateField bind:value={advValue2} class="h-8 text-xs" />
+								<div class="grid gap-1">
+									<span class="text-[11px] text-muted-foreground">Dari tanggal</span>
+									<DateField bind:value={advValue} class="h-8 text-xs" />
+								</div>
+								<div class="grid gap-1">
+									<span class="text-[11px] text-muted-foreground">Sampai tanggal</span>
+									<DateField bind:value={advValue2} class="h-8 text-xs" />
+								</div>
+								<p class="text-[11px] leading-tight text-muted-foreground">
+									Kosongkan salah satu untuk rentang terbuka (mulai / sampai tanggal itu).
+								</p>
+							{:else}
+								<DateField bind:value={advValue} class="h-8 text-xs" />
 							{/if}
 						</div>
 					{:else}
@@ -480,6 +527,19 @@
 							<Input value={advValue2} oninput={(e) => (advValue2 = e.currentTarget.value)} class="h-8 text-xs" />
 						{/if}
 					{/if}
+				</div>
+			{/if}
+			{#if type === 'date'}
+				<div class="flex flex-wrap gap-1 px-2 pb-2">
+					{#each DATE_RANGE_PRESETS as preset (preset.label)}
+						<button
+							type="button"
+							class="rounded-md border px-1.5 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+							onclick={() => applyDatePreset(preset.range)}
+						>
+							{preset.label}
+						</button>
+					{/each}
 				</div>
 			{/if}
 			<div class="flex items-center justify-between gap-2 px-2 pb-2">

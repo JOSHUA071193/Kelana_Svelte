@@ -118,9 +118,12 @@ export function buildFilterSql(
 			case 'lte':
 				clauses.push(`TRY_CONVERT(float, ${col}) <= ${bind(Number(value))}`);
 				break;
+			// Either side may be empty: only a minimum, or only a maximum. Both ends count.
 			case 'nbetween': {
-				const [min, max] = value.split(',').map(Number);
-				clauses.push(`TRY_CONVERT(float, ${col}) BETWEEN ${bind(min)} AND ${bind(max)}`);
+				const [min = '', max = ''] = value.split(',');
+				const num = `TRY_CONVERT(float, ${col})`;
+				if (min !== '' && Number.isFinite(Number(min))) clauses.push(`${num} >= ${bind(Number(min))}`);
+				if (max !== '' && Number.isFinite(Number(max))) clauses.push(`${num} <= ${bind(Number(max))}`);
 				break;
 			}
 			// datetime2, not datetime: the values arrive as 'YYYY-MM-DD' text, which datetime parses
@@ -132,11 +135,14 @@ export function buildFilterSql(
 			case 'after':
 				clauses.push(`TRY_CONVERT(datetime2, ${col}) > TRY_CONVERT(datetime2, ${bind(value)})`);
 				break;
+			// A day range: the end day counts whole (a 15:30 timestamp on it is in), and either side
+			// may be left empty — from that day on, or up to it. An empty side bound as '' would read
+			// as 1900-01-01.
 			case 'dbetween': {
-				const [start, end] = value.split(',');
-				clauses.push(
-					`TRY_CONVERT(datetime2, ${col}) BETWEEN TRY_CONVERT(datetime2, ${bind(start)}) AND TRY_CONVERT(datetime2, ${bind(end)})`
-				);
+				const [start = '', end = ''] = value.split(',');
+				const cell = `TRY_CONVERT(datetime2, ${col})`;
+				if (start) clauses.push(`${cell} >= TRY_CONVERT(datetime2, ${bind(start)})`);
+				if (end) clauses.push(`${cell} < DATEADD(day, 1, TRY_CONVERT(datetime2, ${bind(end)}))`);
 				break;
 			}
 			default:
