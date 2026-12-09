@@ -24,6 +24,7 @@
 	import { isoToDigits, isoToDisplay, todayIso as localToday } from '$lib/field-format';
 	import { completeDate, maskDateTyping, shiftIsoDate, type DateRange } from '$lib/date-mask';
 	import { anchorStyle, anchorTo, floatPanel, trackAnchor, type AnchorBox } from '$lib/anchored';
+	import MonthYearGrid from './month-year-grid.svelte';
 
 	let {
 		value = $bindable(''),
@@ -198,6 +199,8 @@
 	let box = $state<AnchorBox>({ top: 0, left: 0, width: PANEL_WIDTH, above: false });
 	let viewYear = $state(new Date().getFullYear());
 	let viewMonth = $state(new Date().getMonth());
+	/** The title was clicked: months (and years) replace the day grid until one is picked. */
+	let choosingMonth = $state(false);
 
 	let panelStyle = $derived(anchorStyle(box, PANEL_HEIGHT));
 
@@ -218,6 +221,7 @@
 			const now = new Date();
 			viewYear = Number(y) || now.getFullYear();
 			viewMonth = (Number(m) || now.getMonth() + 1) - 1;
+			choosingMonth = false;
 		}
 		open = !open;
 	}
@@ -309,6 +313,18 @@
 		class="z-[60] rounded-md border bg-popover p-2 shadow-md"
 		style={panelStyle}
 	>
+		{#if choosingMonth}
+			<MonthYearGrid
+				year={viewYear}
+				month={viewMonth}
+				selected={value}
+				onPick={(y, m) => {
+					viewYear = y;
+					viewMonth = m;
+					choosingMonth = false;
+				}}
+			/>
+		{:else}
 		<div class="flex items-center justify-between gap-1 px-1 pb-2">
 			<div class="flex gap-0.5">
 				<button
@@ -328,7 +344,14 @@
 					<ChevronLeft class="size-4" />
 				</button>
 			</div>
-			<span class="text-sm font-medium">{MONTH_NAMES[viewMonth]} {viewYear}</span>
+			<button
+				type="button"
+				class="rounded px-2 py-0.5 text-sm font-medium hover:bg-muted"
+				title="Pilih bulan & tahun"
+				onclick={() => (choosingMonth = true)}
+			>
+				{MONTH_NAMES[viewMonth]} {viewYear}
+			</button>
 			<div class="flex gap-0.5">
 				<button
 					type="button"
@@ -366,6 +389,7 @@
 				</button>
 			{/each}
 		</div>
+		{/if}
 
 		<div class="flex justify-between gap-2 pt-2">
 			<button

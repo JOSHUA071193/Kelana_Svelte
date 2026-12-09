@@ -8,6 +8,7 @@
 	 */
 	import { Button } from '$lib/components/ui/button';
 	import DateField from '$lib/components/shared/date-field.svelte';
+	import MonthYearGrid from '$lib/components/shared/month-year-grid.svelte';
 	import CalendarRange from '@lucide/svelte/icons/calendar-range';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
@@ -98,6 +99,8 @@
 	let hover = $state('');
 	let viewYear = $state(new Date().getFullYear());
 	let viewMonth = $state(new Date().getMonth());
+	/** Which calendar column shows the month / year chooser (its title was clicked), if any. */
+	let choosingMonth = $state<number | null>(null);
 
 	const twoMonths = $derived(box.width >= 560);
 	const panelStyle = $derived(anchorStyle(box, PANEL_HEIGHT));
@@ -120,6 +123,7 @@
 			picking = false;
 			hover = '';
 			notice = '';
+			choosingMonth = null;
 			showMonth(from);
 		}
 		open = !open;
@@ -272,6 +276,20 @@
 				<div class="flex gap-4">
 					{#each months as m, mi (m.year * 12 + m.month)}
 						<div class="min-w-0 flex-1">
+							{#if choosingMonth === mi}
+								<MonthYearGrid
+									year={m.year}
+									month={m.month}
+									selected={draftFrom}
+									onPick={(y, mo) => {
+										// The picked month lands in the column whose title was clicked.
+										viewYear = y;
+										viewMonth = mo;
+										shiftView(-mi);
+										choosingMonth = null;
+									}}
+								/>
+							{:else}
 							<div class="mb-2 flex h-7 items-center justify-between">
 								<div class="flex w-14 gap-0.5">
 									{#if mi === 0}
@@ -283,7 +301,14 @@
 										</button>
 									{/if}
 								</div>
-								<span class="text-sm font-medium">{MONTH_NAMES[m.month]} {m.year}</span>
+								<button
+									type="button"
+									class="rounded px-2 py-0.5 text-sm font-medium hover:bg-muted"
+									title="Pilih bulan & tahun"
+									onclick={() => (choosingMonth = mi)}
+								>
+									{MONTH_NAMES[m.month]} {m.year}
+								</button>
 								<div class="flex w-14 justify-end gap-0.5">
 									{#if mi === months.length - 1}
 										<button type="button" class="rounded p-1 hover:bg-muted" title="Bulan berikutnya" onclick={() => shiftView(1)}>
@@ -329,6 +354,7 @@
 									{/if}
 								{/each}
 							</div>
+							{/if}
 						</div>
 					{/each}
 				</div>
