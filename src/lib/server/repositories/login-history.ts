@@ -1,4 +1,5 @@
 import { queryWith } from '$lib/server/db';
+import { wibToIso } from '$lib/server/wib-time';
 
 /**
  * A short per-user audit trail of successful logins, kept separate from `App_UserSession`.
@@ -54,7 +55,7 @@ export async function getLoginHistory(
 	);
 
 	return rows.map((r) => ({
-		loginAt: r.LoginAt.toISOString(),
+		loginAt: wibToIso(r.LoginAt),
 		ipAddress: r.IPAddress,
 		userAgent: r.UserAgent
 	}));

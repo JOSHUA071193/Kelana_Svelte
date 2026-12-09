@@ -93,6 +93,19 @@ export function initChatClient(opts: {
 
 	eventSource = new EventSource('/api/chat/events');
 
+	// EventSource reconnects by itself after a dropped stream; the server then re-sends the room
+	// history and presence, but DMs sent while it was down never arrived. Fetch those threads again.
+	let connectedOnce = false;
+	eventSource.addEventListener('open', () => {
+		if (!connectedOnce) {
+			connectedOnce = true;
+			return;
+		}
+		chat.loadedThreads = new Set();
+		const open = chat.openConversation;
+		if (open && open !== 'room') void loadDmThread(open);
+	});
+
 	eventSource.addEventListener('history', (e) => {
 		chat.roomMessages = JSON.parse((e as MessageEvent).data);
 	});

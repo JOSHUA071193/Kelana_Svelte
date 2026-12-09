@@ -1,4 +1,5 @@
 import { queryWith } from '$lib/server/db';
+import { wibToIso } from '$lib/server/wib-time';
 import type { ChatMessage, DirectMessage } from '$lib/types';
 
 /**
@@ -36,7 +37,7 @@ function rowToChatMessage(row: MessageRow): ChatMessage {
 		avatarColor: row.AvatarColor ?? '#6366f1',
 		avatarUrl: row.AvatarUrl ?? undefined,
 		message: row.Message,
-		createdAt: row.Created.toISOString()
+		createdAt: wibToIso(row.Created)
 	};
 }
 
@@ -71,7 +72,7 @@ export async function insertMessage(user: SenderInfo, text: string): Promise<Cha
 		avatarColor: user.avatarColor,
 		avatarUrl: user.avatarUrl,
 		message: text,
-		createdAt: row.Created.toISOString()
+		createdAt: wibToIso(row.Created)
 	};
 }
 
@@ -95,7 +96,7 @@ function rowToDirectMessage(row: DirectMessageRow): DirectMessage {
 		fromAvatarColor: row.FromAvatarColor ?? '#6366f1',
 		fromAvatarUrl: row.FromAvatarUrl ?? undefined,
 		message: row.Message,
-		createdAt: row.Created.toISOString()
+		createdAt: wibToIso(row.Created)
 	};
 }
 
@@ -139,7 +140,7 @@ export async function insertDirectMessage(
 		fromAvatarColor: from.avatarColor,
 		fromAvatarUrl: from.avatarUrl,
 		message: text,
-		createdAt: row.Created.toISOString()
+		createdAt: wibToIso(row.Created)
 	};
 }
 

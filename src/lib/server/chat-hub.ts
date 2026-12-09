@@ -25,8 +25,39 @@ interface Subscriber {
 	controller: ReadableStreamDefaultController<Uint8Array>;
 }
 
-const subscribers: Subscriber[] = [];
+/**
+ * Kept on `globalThis`, not as a plain module variable: in `vite dev` every edit to a server file
+ * this module imports re-runs it with a fresh, empty list, while the tabs already connected stay
+ * registered in the old one — the two halves then see each other as offline and never get each
+ * other's messages until a reload. One list per process, whichever copy of the module asks.
+ */
+const hub = ((globalThis as { __kelanaChatHub?: { subscribers: Subscriber[]; heartbeat?: ReturnType<typeof setInterval> } })
+	.__kelanaChatHub ??= { subscribers: [] });
+const subscribers = hub.subscribers;
 const encoder = new TextEncoder();
+
+/**
+ * A comment line every 25 s on every stream. An idle SSE connection is what proxies (IIS, a
+ * corporate gateway) buffer or silently drop; the ping keeps bytes flowing, and a stream whose
+ * client is gone throws here and is dropped, so presence doesn't keep showing a closed tab.
+ */
+const PING = encoder.encode(': ping\n\n');
+if (!hub.heartbeat) {
+	hub.heartbeat = setInterval(() => {
+		let dropped = false;
+		for (let i = subscribers.length - 1; i >= 0; i--) {
+			try {
+				subscribers[i].controller.enqueue(PING);
+			} catch {
+				subscribers.splice(i, 1);
+				dropped = true;
+			}
+		}
+		if (dropped) broadcast('presence', getOnlineUsers());
+	}, 25_000);
+	// Never the reason the process stays alive.
+	hub.heartbeat.unref?.();
+}
 
 function sseEvent(event: string, data: unknown): Uint8Array {
 	return encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
