@@ -6,6 +6,6 @@ import { readSendBody, sendWithFile } from '$lib/server/chat-send';
 export const POST: RequestHandler = async ({ request, locals }) => {
 	const user = locals.user!;
 	const { text, file } = await readSendBody(request);
-	const message = await sendWithFile(user.id, null, file, (attachment) => sendMessage(user, text, attachment));
+	const message = await sendWithFile(user, null, file, (attachment) => sendMessage(user, text, attachment));
 	return json({ success: true, message });
 };

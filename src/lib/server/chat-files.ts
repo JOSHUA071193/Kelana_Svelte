@@ -1,11 +1,20 @@
-import { randomUUID } from 'node:crypto';
+import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { readDocFile, removeDocFile, writeDocFile } from './doc-files';
+import { env } from '$env/dynamic/private';
+import { MONTHS_SHORT } from '$lib/field-format';
+import { readDocFile, removeDocFile } from './doc-files';
 
 /**
- * Files and photos sent in chat. Kept on disk under DOC_FILES_DIR like the other uploads
- * (`/DocFiles/Chat/yyyy/MM/<guid>.<ext>`), under a random name, so what the user named the
- * file never reaches the file system; the original name stays in App_ChatFile.
+ * Files and photos sent in chat, kept on disk as
+ * `<CHAT_FILES_DIR>\<login user id>\<MMM-yyyy>\<original name>` — e.g.
+ * `X:\Kelana_Doc\Chat\dio\Des-2026\laporan.pdf`. CHAT_FILES_DIR unset = `<MOBILE_FILES_DIR>\Chat`, the
+ * company's Kelana_Doc document folder (X:\Kelana_Doc on the IIS server); with neither set (a
+ * developer's PC) = `<DOC_FILES_DIR>\Chat`.
+ * A name already taken in that folder gets " (2)", " (3)", … rather than overwriting.
+ *
+ * App_ChatFile.PathFile holds `chat:<user>/<MMM-yyyy>/<name>`, relative to that folder, so the
+ * folder can be moved by changing the setting. Files sent before this layout have
+ * `/DocFiles/Chat/...` and are still read from DOC_FILES_DIR.
  */
 export const MAX_CHAT_FILE_BYTES = 10 * 1024 * 1024;
 
@@ -35,6 +44,35 @@ export const CHAT_FILE_EXTENSIONS = Object.keys(TYPES);
 /** Shown in the browser rather than downloaded: images and PDFs. Everything else is an attachment. */
 export const isInlineType = (contentType: string) => contentType.startsWith('image/') || contentType === 'application/pdf';
 
+const PREFIX = 'chat:';
+const root = () => {
+	const chat = env.CHAT_FILES_DIR?.trim();
+	if (chat) return path.resolve(chat);
+	const kelanaDoc = env.MOBILE_FILES_DIR?.trim();
+	if (kelanaDoc) return path.resolve(kelanaDoc, 'Chat');
+	return path.resolve(env.DOC_FILES_DIR || 'DocFiles', 'Chat');
+};
+
+const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
+
+/** One path segment Windows accepts: no \ / : * ? " < > |, no control characters, no trailing dot or space. */
+function safeSegment(value: string, fallback: string): string {
+	let s = value
+		.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+		.replace(/[. ]+$/, '')
+		.trim();
+	if (!s || s === '.' || s === '..') s = fallback;
+	if (RESERVED.test(s.split('.')[0])) s = `_${s}`;
+	return s;
+}
+
+/** Absolute path of a stored `chat:` PathFile, or null when it points outside the chat folder. */
+function resolveChat(pathFile: string): string | null {
+	const rel = pathFile.slice(PREFIX.length).split(/[/\\]/).filter(Boolean);
+	const abs = path.resolve(root(), ...rel);
+	return abs.startsWith(root() + path.sep) ? abs : null;
+}
+
 export interface SavedChatFile {
 	fileName: string;
 	contentType: string;
@@ -43,17 +81,53 @@ export interface SavedChatFile {
 }
 
 /** Validates and writes one file; returns what to record, or an error message for the sender. */
-export async function saveChatFile(file: File): Promise<SavedChatFile | string> {
+export async function saveChatFile(file: File, loginId: string): Promise<SavedChatFile | string> {
 	const ext = path.extname(file.name).toLowerCase();
 	const contentType = TYPES[ext];
 	if (!contentType) return `Jenis file ${ext || 'ini'} tidak bisa dikirim. Gunakan: ${CHAT_FILE_EXTENSIONS.join(', ')}.`;
 	if (file.size === 0) return 'File kosong.';
 	if (file.size > MAX_CHAT_FILE_BYTES) return `Ukuran file maksimal ${MAX_CHAT_FILE_BYTES / 1024 / 1024} MB.`;
+
 	const now = new Date();
-	const pathFile = `/DocFiles/Chat/${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${randomUUID().replace(/-/g, '')}${ext}`;
-	await writeDocFile(pathFile, file);
-	return { fileName: file.name.slice(0, 250), contentType, size: file.size, pathFile };
+	const user = safeSegment(loginId, 'user');
+	const month = `${MONTHS_SHORT[now.getMonth()]}-${now.getFullYear()}`;
+	const name = safeSegment(file.name, `file${ext}`).slice(0, 180);
+	const stem = name.slice(0, name.length - path.extname(name).length);
+	const dir = path.join(root(), user, month);
+	try {
+		await mkdir(dir, { recursive: true });
+	} catch {
+		return 'Folder penyimpanan file chat tidak bisa diakses. Hubungi admin.';
+	}
+
+	const bytes = Buffer.from(await file.arrayBuffer());
+	for (let n = 1; n < 1000; n++) {
+		const candidate = n === 1 ? name : `${stem} (${n})${path.extname(name)}`;
+		try {
+			// 'wx': fails if the name is taken, so two uploads of the same name never overwrite each other.
+			await writeFile(path.join(dir, candidate), bytes, { flag: 'wx' });
+			return { fileName: file.name.slice(0, 250), contentType, size: file.size, pathFile: `${PREFIX}${user}/${month}/${candidate}` };
+		} catch (e) {
+			if ((e as { code?: string }).code !== 'EEXIST') return 'File gagal disimpan di server.';
+		}
+	}
+	return 'File gagal disimpan di server.';
 }
 
-export const readChatFile = readDocFile;
-export const removeChatFile = removeDocFile;
+/** The stored bytes, or null when the file is not on this server's disk. */
+export async function readChatFile(pathFile: string): Promise<Buffer | null> {
+	if (!pathFile.startsWith(PREFIX)) return readDocFile(pathFile);
+	const abs = resolveChat(pathFile);
+	if (!abs) return null;
+	try {
+		return await readFile(abs);
+	} catch {
+		return null;
+	}
+}
+
+export async function removeChatFile(pathFile: string): Promise<void> {
+	if (!pathFile.startsWith(PREFIX)) return removeDocFile(pathFile);
+	const abs = resolveChat(pathFile);
+	if (abs) await unlink(abs).catch(() => undefined);
+}
