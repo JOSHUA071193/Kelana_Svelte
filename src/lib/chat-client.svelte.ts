@@ -1,5 +1,5 @@
 import { toast } from 'svelte-sonner';
-import type { ChatMessage, DirectMessage, OnlineUser } from './types';
+import type { ChatMessage, DirectMessage, DmReceipt, OnlineUser } from './types';
 
 /**
  * App-wide chat connection: one SSE stream kept open for the whole
@@ -95,8 +95,51 @@ export function addDirectMessage(msg: DirectMessage): boolean {
 	return true;
 }
 
-type ChatEvent = 'open' | 'ping' | 'history' | 'message' | 'presence' | 'force-logout' | 'dm';
-const STREAM_EVENTS: ChatEvent[] = ['history', 'message', 'presence', 'force-logout', 'dm'];
+type ChatEvent = 'open' | 'ping' | 'history' | 'message' | 'presence' | 'force-logout' | 'dm' | 'dm-receipt' | 'dm-thread';
+const STREAM_EVENTS: ChatEvent[] = ['history', 'message', 'presence', 'force-logout', 'dm', 'dm-receipt'];
+
+/** Moves the ticks on DMs this user sent: delivered (grey ✓✓) or read (blue ✓✓). */
+function applyReceipt(receipt: DmReceipt) {
+	const me = chat.currentUserId;
+	const threads = receipt.kind === 'read' ? [receipt.by] : Object.keys(chat.dmThreads);
+	const ids = receipt.kind === 'delivered' ? new Set(receipt.ids) : null;
+	const upTo = Date.parse(receipt.at);
+	for (const userId of threads) {
+		const thread = chat.dmThreads[userId];
+		if (!thread) continue;
+		let changed = false;
+		const next = thread.map((m) => {
+			if (m.fromUserId !== me) return m;
+			if (ids) {
+				if (!ids.has(m.id) || m.deliveredAt) return m;
+				changed = true;
+				return { ...m, deliveredAt: receipt.at };
+			}
+			if (m.readAt || Date.parse(m.createdAt) > upTo) return m;
+			changed = true;
+			return { ...m, readAt: receipt.at, deliveredAt: m.deliveredAt ?? receipt.at };
+		});
+		if (changed) chat.dmThreads = { ...chat.dmThreads, [userId]: next };
+	}
+}
+
+/** Takes the ticks of this user's DMs from a freshly fetched thread (polling has no receipts pushed). */
+function syncTicks(userId: string, fetched: DirectMessage[]) {
+	const thread = chat.dmThreads[userId];
+	if (!thread) return;
+	const byId = new Map(fetched.map((m) => [m.id, m]));
+	let changed = false;
+	const next = thread.map((m) => {
+		const f = byId.get(m.id);
+		if (!f || m.fromUserId !== chat.currentUserId) return m;
+		if ((f.deliveredAt && !m.deliveredAt) || (f.readAt && !m.readAt)) {
+			changed = true;
+			return { ...m, deliveredAt: m.deliveredAt ?? f.deliveredAt, readAt: m.readAt ?? f.readAt };
+		}
+		return m;
+	});
+	if (changed) chat.dmThreads = { ...chat.dmThreads, [userId]: next };
+}
 
 export function initChatClient(opts: {
 	userId: string;
@@ -125,6 +168,14 @@ export function initChatClient(opts: {
 		switch (type) {
 			case 'ping':
 				return;
+			case 'dm-receipt':
+				applyReceipt(data as DmReceipt);
+				return;
+			case 'dm-thread': {
+				const { userId, messages } = data as { userId: string; messages: DirectMessage[] };
+				syncTicks(userId, messages);
+				return;
+			}
 			case 'open': {
 				if (caughtUp) {
 					caughtUp = false;
@@ -209,6 +260,12 @@ export function initChatClient(opts: {
 				if (!thread.ok) continue;
 				const { messages }: { messages: DirectMessage[] } = await thread.json();
 				for (const msg of messages.filter((m) => m.fromUserId === userId).slice(-fresh)) emit('dm', msg);
+			}
+			// The thread on screen: its ticks, which no stream is pushing while this polls.
+			const open = chat.openConversation;
+			if (open && open !== 'room') {
+				const thread = await fetch(`/api/chat/dm/${encodeURIComponent(open)}`, { cache: 'no-store' });
+				if (thread.ok) emit('dm-thread', { userId: open, messages: ((await thread.json()) as { messages: DirectMessage[] }).messages });
 			}
 		} catch {
 			// Offline for a moment — the next round tries again.

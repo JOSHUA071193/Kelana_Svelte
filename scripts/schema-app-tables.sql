@@ -271,6 +271,16 @@ BEGIN
 END;
 GO
 
+-- When a private message reached the recipient's app (an open tab got it, or the app was opened
+-- later) — the second tick, as in WhatsApp. The blue "read" tick needs no column: it comes from
+-- the recipient's App_ChatRead.LastReadAt for that conversation.
+IF OBJECT_ID('dbo.App_ChatDirectMessage', 'U') IS NOT NULL
+   AND COL_LENGTH('dbo.App_ChatDirectMessage', 'DeliveredAt') IS NULL
+BEGIN
+	ALTER TABLE dbo.App_ChatDirectMessage ADD DeliveredAt datetime NULL;
+END;
+GO
+
 -- Last-read marker per user per conversation ('room', or the other user's id as text) —
 -- replaces the in-memory `lastRead` Map. Upserted via MERGE against this composite key.
 IF OBJECT_ID('dbo.App_ChatRead', 'U') IS NULL

@@ -85,6 +85,8 @@ interface DirectMessageRow {
 	FromAvatarUrl: string | null;
 	Message: string;
 	Created: Date;
+	DeliveredAt: Date | null;
+	ReadAt: Date | null;
 }
 
 function rowToDirectMessage(row: DirectMessageRow): DirectMessage {
@@ -96,17 +98,22 @@ function rowToDirectMessage(row: DirectMessageRow): DirectMessage {
 		fromAvatarColor: row.FromAvatarColor ?? '#6366f1',
 		fromAvatarUrl: row.FromAvatarUrl ?? undefined,
 		message: row.Message,
-		createdAt: wibToIso(row.Created)
+		createdAt: wibToIso(row.Created),
+		deliveredAt: row.DeliveredAt ? wibToIso(row.DeliveredAt) : undefined,
+		readAt: row.ReadAt ? wibToIso(row.ReadAt) : undefined
 	};
 }
 
 export async function getDirectMessages(userIdA: string, userIdB: string): Promise<DirectMessage[]> {
 	const rows = await queryWith<DirectMessageRow>(
-		`SELECT TOP (@limit) DMID, FromUserID, ToUserID, FromName, FromAvatarColor, FromAvatarUrl,
-		        Message, Created
-		 FROM dbo.App_ChatDirectMessage
-		 WHERE (FromUserID = @a AND ToUserID = @b) OR (FromUserID = @b AND ToUserID = @a)
-		 ORDER BY DMID DESC`,
+		`SELECT TOP (@limit) dm.DMID, dm.FromUserID, dm.ToUserID, dm.FromName, dm.FromAvatarColor,
+		        dm.FromAvatarUrl, dm.Message, dm.Created, dm.DeliveredAt,
+		        CASE WHEN r.LastReadAt >= dm.Created THEN r.LastReadAt END AS ReadAt
+		 FROM dbo.App_ChatDirectMessage dm
+		 LEFT JOIN dbo.App_ChatRead r
+		   ON r.UserID = dm.ToUserID AND r.ConversationKey = CONVERT(varchar(20), dm.FromUserID)
+		 WHERE (dm.FromUserID = @a AND dm.ToUserID = @b) OR (dm.FromUserID = @b AND dm.ToUserID = @a)
+		 ORDER BY dm.DMID DESC`,
 		{ a: Number(userIdA), b: Number(userIdB), limit: MAX_DM_HISTORY }
 	);
 	return rows.reverse().map(rowToDirectMessage);
@@ -144,17 +151,33 @@ export async function insertDirectMessage(
 	};
 }
 
+/**
+ * Marks every private message to `userId` that hasn't reached them yet as delivered, now.
+ * Returns what changed, for telling the senders.
+ */
+export async function markDelivered(userId: string, dmId?: string): Promise<{ id: string; fromUserId: string; deliveredAt: string }[]> {
+	const rows = await queryWith<{ DMID: number; FromUserID: number; DeliveredAt: Date }>(
+		`UPDATE dbo.App_ChatDirectMessage SET DeliveredAt = GETDATE()
+		 OUTPUT INSERTED.DMID, INSERTED.FromUserID, INSERTED.DeliveredAt
+		 WHERE ToUserID = @userId AND DeliveredAt IS NULL AND (@dmId IS NULL OR DMID = @dmId)`,
+		{ userId: Number(userId), dmId: dmId ? Number(dmId) : null }
+	);
+	return rows.map((r) => ({ id: String(r.DMID), fromUserId: String(r.FromUserID), deliveredAt: wibToIso(r.DeliveredAt) }));
+}
+
 /** `conversationKey` is `'room'` or the other user's id as a string. */
-export async function markConversationRead(userId: string, conversationKey: string): Promise<void> {
-	await queryWith(
+export async function markConversationRead(userId: string, conversationKey: string): Promise<string> {
+	const rows = await queryWith<{ LastReadAt: Date }>(
 		`MERGE dbo.App_ChatRead AS target
 		 USING (SELECT @userId AS UserID, @key AS ConversationKey) AS src
 		   ON target.UserID = src.UserID AND target.ConversationKey = src.ConversationKey
 		 WHEN MATCHED THEN UPDATE SET LastReadAt = GETDATE()
 		 WHEN NOT MATCHED THEN
-		   INSERT (UserID, ConversationKey, LastReadAt) VALUES (src.UserID, src.ConversationKey, GETDATE());`,
+		   INSERT (UserID, ConversationKey, LastReadAt) VALUES (src.UserID, src.ConversationKey, GETDATE())
+		 OUTPUT INSERTED.LastReadAt;`,
 		{ userId: Number(userId), key: conversationKey }
 	);
+	return wibToIso(rows[0].LastReadAt);
 }
 
 export async function getUnreadSummary(

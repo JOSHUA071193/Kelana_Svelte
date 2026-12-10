@@ -1,4 +1,4 @@
-import type { ChatContact, ChatMessage, DirectMessage, OnlineUser } from '$lib/types';
+import type { ChatContact, ChatMessage, DirectMessage, DmReceipt, OnlineUser } from '$lib/types';
 import { listUsers } from './repositories/users';
 import { listDivisions } from './repositories/divisions';
 import {
@@ -7,7 +7,8 @@ import {
 	getUnreadSummary as getUnreadSummaryFromDb,
 	insertDirectMessage,
 	insertMessage,
-	markConversationRead as markConversationReadInDb
+	markConversationRead as markConversationReadInDb,
+	markDelivered
 } from './repositories/chat';
 
 /**
@@ -177,6 +178,11 @@ export async function sendDirectMessage(
 	text: string
 ): Promise<DirectMessage> {
 	const message = await insertDirectMessage(from, toUserId, text);
+	// Recipient has the app open: it reaches them with this broadcast, so it is delivered now.
+	if (isOnline(toUserId)) {
+		const [delivered] = await markDelivered(toUserId, message.id);
+		if (delivered) message.deliveredAt = delivered.deliveredAt;
+	}
 	broadcastToUsers([from.id, toUserId], 'dm', message);
 	return message;
 }
@@ -194,7 +200,30 @@ export function notifyForceLogout(userId: string, newLogin: { device: string; ip
 }
 
 export async function markConversationRead(userId: string, conversationKey: string): Promise<void> {
-	await markConversationReadInDb(userId, conversationKey);
+	const at = await markConversationReadInDb(userId, conversationKey);
+	// Opening a private conversation turns the other person's ticks blue.
+	if (conversationKey !== 'room') {
+		const receipt: DmReceipt = { kind: 'read', by: userId, at };
+		broadcastToUsers([conversationKey], 'dm-receipt', receipt);
+	}
+}
+
+/**
+ * The user's app is open again (a stream connected, or a poll came in): every private message
+ * still waiting for them is now delivered, and each sender is told which of theirs.
+ */
+export async function deliverPending(userId: string): Promise<void> {
+	const rows = await markDelivered(userId);
+	const bySender = new Map<string, string[]>();
+	for (const row of rows) bySender.set(row.fromUserId, [...(bySender.get(row.fromUserId) ?? []), row.id]);
+	for (const [senderId, ids] of bySender) {
+		const receipt: DmReceipt = { kind: 'delivered', ids, at: rows[0].deliveredAt };
+		broadcastToUsers([senderId], 'dm-receipt', receipt);
+	}
+}
+
+function isOnline(userId: string): boolean {
+	return getOnlineUsers().some((u) => u.id === userId);
 }
 
 /** Room + per-DM-contact unread counts for `userId`. */

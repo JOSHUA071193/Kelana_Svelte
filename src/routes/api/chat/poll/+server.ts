@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { getOnlineUsers, getRecentMessages, getUnreadSummary, touchPoller } from '$lib/server/chat-hub';
+import { deliverPending, getOnlineUsers, getRecentMessages, getUnreadSummary, touchPoller } from '$lib/server/chat-hub';
 
 /**
  * The fallback for a tab whose event stream never delivers — a proxy or IIS compression that
@@ -10,6 +10,7 @@ import { getOnlineUsers, getRecentMessages, getUnreadSummary, touchPoller } from
 export const GET: RequestHandler = async ({ locals }) => {
 	const user = locals.user!;
 	touchPoller(user);
+	void deliverPending(user.id).catch(() => {});
 	const [messages, unread] = await Promise.all([getRecentMessages(), getUnreadSummary(user.id)]);
 	return json({ messages, unread, presence: getOnlineUsers() }, { headers: { 'Cache-Control': 'no-store' } });
 };
