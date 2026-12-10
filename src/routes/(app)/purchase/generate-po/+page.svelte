@@ -127,7 +127,7 @@
 </script>
 
 <svelte:head>
-	<title>Generate Purchase Order — KELANA ERP System</title>
+	<title>Generate Purchase Order — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Generate Purchase Order">

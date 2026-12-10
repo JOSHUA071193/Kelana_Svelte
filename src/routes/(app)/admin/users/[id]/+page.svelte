@@ -37,7 +37,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.user.name} — KELANA ERP System</title>
+	<title>{data.user.name} — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <Button variant="ghost" size="sm" class="-ml-2 mb-2" onclick={() => goto('/admin/users')}>

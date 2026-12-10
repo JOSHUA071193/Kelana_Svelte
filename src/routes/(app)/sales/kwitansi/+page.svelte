@@ -113,7 +113,7 @@
 </script>
 
 <svelte:head>
-	<title>Kwitansi Penjualan — KELANA ERP System</title>
+	<title>Kwitansi Penjualan — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet staticField(label: string, value: string, right = false)}

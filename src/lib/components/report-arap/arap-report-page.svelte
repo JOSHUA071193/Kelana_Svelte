@@ -133,7 +133,7 @@
 </script>
 
 <svelte:head>
-	<title>{def.title} — KELANA ERP System</title>
+	<title>{def.title} — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title={def.title}>

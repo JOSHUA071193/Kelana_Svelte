@@ -117,7 +117,7 @@
 </script>
 
 <svelte:head>
-	<title>Surat Jalan — KELANA ERP System</title>
+	<title>Surat Jalan — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Surat Jalan">

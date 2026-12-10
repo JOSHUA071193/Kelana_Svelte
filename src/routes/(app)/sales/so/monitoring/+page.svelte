@@ -110,7 +110,7 @@
 </script>
 
 <svelte:head>
-	<title>Monitoring Proses Sales Order — KELANA ERP System</title>
+	<title>Monitoring Proses Sales Order — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet staticField(label: string, value: string, right = false)}

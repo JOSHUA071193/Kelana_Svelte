@@ -35,14 +35,14 @@
 {/snippet}
 
 <svelte:head>
-	<title>Dashboard — KELANA ERP System</title>
+	<title>Dashboard — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <div class="flex flex-col gap-6">
 	<div>
 		<h1 class="text-xl font-bold tracking-tight sm:text-2xl">Dashboard</h1>
 		<p class="mt-1 text-sm text-muted-foreground">
-			{data.member?.name ?? 'KELANA ERP System'} · per {formatDate(d.today)}
+			{data.member?.name ?? 'Jaya Kelana ERP System'} · per {formatDate(d.today)}
 		</p>
 	</div>
 

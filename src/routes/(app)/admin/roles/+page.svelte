@@ -195,7 +195,7 @@
 </script>
 
 <svelte:head>
-	<title>Modul & Sub Modul — KELANA ERP System</title>
+	<title>Modul & Sub Modul — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet refreshButton()}

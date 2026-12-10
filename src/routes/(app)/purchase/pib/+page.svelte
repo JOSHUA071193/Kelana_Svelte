@@ -103,7 +103,7 @@
 </script>
 
 <svelte:head>
-	<title>PIB Import — KELANA ERP System</title>
+	<title>PIB Import — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet staticField(label: string, value: string, right = false)}

@@ -109,7 +109,7 @@
 </script>
 
 <svelte:head>
-	<title>Generate Sales Order — KELANA ERP System</title>
+	<title>Generate Sales Order — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Generate Sales Order">

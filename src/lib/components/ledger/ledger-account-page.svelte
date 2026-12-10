@@ -59,7 +59,7 @@
 </script>
 
 <svelte:head>
-	<title>{t.title} — KELANA ERP System</title>
+	<title>{t.title} — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title={t.title}>

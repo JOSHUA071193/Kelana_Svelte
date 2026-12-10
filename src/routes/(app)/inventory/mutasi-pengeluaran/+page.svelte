@@ -138,7 +138,7 @@
 </script>
 
 <svelte:head>
-	<title>Mutasi Pengeluaran — KELANA ERP System</title>
+	<title>Mutasi Pengeluaran — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet staticField(label: string, value: string)}

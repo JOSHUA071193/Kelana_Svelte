@@ -112,7 +112,7 @@
 </script>
 
 <svelte:head>
-	<title>Manajemen User — KELANA ERP System</title>
+	<title>Manajemen User — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Manajemen User" />

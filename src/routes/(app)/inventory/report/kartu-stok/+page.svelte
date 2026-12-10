@@ -82,7 +82,7 @@
 </script>
 
 <svelte:head>
-	<title>Kartu Stok Barang — KELANA ERP System</title>
+	<title>Kartu Stok Barang — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Kartu Stok Barang">

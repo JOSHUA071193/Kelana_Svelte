@@ -85,7 +85,7 @@
 </script>
 
 <svelte:head>
-	<title>Aktivitas Mobile — KELANA ERP System</title>
+	<title>Aktivitas Mobile — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Aktivitas">

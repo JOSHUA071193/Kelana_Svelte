@@ -39,7 +39,7 @@
 </script>
 
 <svelte:head>
-	<title>Customer Kontak Person — KELANA ERP System</title>
+	<title>Customer Kontak Person — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Customer Kontak Person">

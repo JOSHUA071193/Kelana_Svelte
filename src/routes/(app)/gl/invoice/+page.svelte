@@ -108,7 +108,7 @@
 </script>
 
 <svelte:head>
-	<title>Invoice — KELANA ERP System</title>
+	<title>Invoice — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Invoice">
