@@ -5,7 +5,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.title} — KELANA ERP System</title>
+	<title>{data.title} — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <div class="space-y-4">

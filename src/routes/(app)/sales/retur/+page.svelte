@@ -106,7 +106,7 @@
 </script>
 
 <svelte:head>
-	<title>Retur Penjualan — KELANA ERP System</title>
+	<title>Retur Penjualan — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet staticField(label: string, value: string, right = false)}

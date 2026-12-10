@@ -122,7 +122,7 @@
 </script>
 
 <svelte:head>
-	<title>{title} — KELANA ERP System</title>
+	<title>{title} — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet thumb(row: Aktivitas)}

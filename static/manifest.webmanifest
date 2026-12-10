@@ -1,7 +1,7 @@
 {
 	"id": "/",
-	"name": "KELANA ERP System",
-	"short_name": "KELANA ERP",
+	"name": "Jaya Kelana ERP System",
+	"short_name": "Jaya Kelana ERP",
 	"description": "Sistem ERP Kelana: master data, penjualan, persediaan, produksi, dan keuangan.",
 	"lang": "id",
 	"start_url": "/dashboard",

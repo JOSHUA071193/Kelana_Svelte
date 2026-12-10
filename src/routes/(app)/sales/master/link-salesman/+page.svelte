@@ -41,7 +41,7 @@
 </script>
 
 <svelte:head>
-	<title>Link Salesman dari User — KELANA ERP System</title>
+	<title>Link Salesman dari User — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Link Salesman dari User" />

@@ -112,7 +112,7 @@
 </script>
 
 <svelte:head>
-	<title>PO Pink / Permintaan Impor Barang — KELANA ERP System</title>
+	<title>PO Pink / Permintaan Impor Barang — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="PO Pink / Permintaan Impor Barang">

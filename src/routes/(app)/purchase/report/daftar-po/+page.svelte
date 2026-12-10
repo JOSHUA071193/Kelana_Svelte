@@ -84,7 +84,7 @@
 </script>
 
 <svelte:head>
-	<title>Daftar Purchase Order — KELANA ERP System</title>
+	<title>Daftar Purchase Order — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Laporan Purchase Order">

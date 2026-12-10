@@ -85,7 +85,7 @@
 </script>
 
 <svelte:head>
-	<title>Kredit Limit - Prinsipal — KELANA ERP System</title>
+	<title>Kredit Limit - Prinsipal — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Kredit Limit - Prinsipal" />

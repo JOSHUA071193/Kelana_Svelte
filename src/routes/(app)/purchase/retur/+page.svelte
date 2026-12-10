@@ -97,7 +97,7 @@
 </script>
 
 <svelte:head>
-	<title>Pengeluaran Retur Pembelian — KELANA ERP System</title>
+	<title>Pengeluaran Retur Pembelian — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Pengeluaran Retur Pembelian">

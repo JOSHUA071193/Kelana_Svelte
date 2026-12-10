@@ -90,7 +90,7 @@
 </script>
 
 <svelte:head>
-	<title>Profil Saya — KELANA ERP System</title>
+	<title>Profil Saya — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Profil Saya" />

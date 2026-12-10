@@ -61,7 +61,7 @@
 </script>
 
 <svelte:head>
-	<title>Supplier — KELANA ERP System</title>
+	<title>Supplier — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Supplier">

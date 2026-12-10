@@ -46,7 +46,7 @@
 </script>
 
 <svelte:head>
-	<title>Login — KELANA ERP System</title>
+	<title>Login — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <div class="min-h-svh w-full relative overflow-hidden flex items-center justify-center p-4 lg:justify-end lg:pr-[8vw]">
@@ -62,7 +62,7 @@
 		<CardHeader>
 			<div class="mb-2 flex flex-col items-center gap-0 text-primary">
 				<img src="/images/logo.png" alt="" class="size-[120px] object-contain" />
-				<span class="-mt-1 text-lg font-bold">KELANA ERP System</span>
+				<span class="-mt-1 text-lg font-bold">Jaya Kelana ERP System</span>
 			</div>
 			<CardTitle class="text-xl">Masuk ke akun Anda</CardTitle>
 			<CardDescription>Gunakan username dan password yang terdaftar.</CardDescription>

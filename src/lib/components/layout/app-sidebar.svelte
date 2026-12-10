@@ -148,8 +148,8 @@
 				<span class="sr-only">Buka sidebar</span>
 			</Button>
 		{:else}
-			<img src="/images/logo.png" alt="KELANA ERP System" class="size-8 shrink-0 object-contain" />
-			<span class="min-w-0 flex-1 truncate font-bold tracking-tight">KELANA ERP System</span>
+			<img src="/images/logo.png" alt="Jaya Kelana ERP System" class="size-8 shrink-0 object-contain" />
+			<span class="min-w-0 flex-1 truncate font-bold tracking-tight">Jaya Kelana ERP System</span>
 			<Button
 				variant="ghost"
 				size="icon"

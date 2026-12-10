@@ -185,7 +185,7 @@
 </script>
 
 <svelte:head>
-	<title>{meta.title} — KELANA ERP System</title>
+	<title>{meta.title} — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet num(v: number, cls = '')}

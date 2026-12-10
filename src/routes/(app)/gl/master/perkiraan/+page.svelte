@@ -84,7 +84,7 @@
 </script>
 
 <svelte:head>
-	<title>Daftar Perkiraan — KELANA ERP System</title>
+	<title>Daftar Perkiraan — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Daftar Perkiraan">

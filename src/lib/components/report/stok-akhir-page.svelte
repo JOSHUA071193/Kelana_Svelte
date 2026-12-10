@@ -45,7 +45,7 @@
 </script>
 
 <svelte:head>
-	<title>Stok Akhir Barang — KELANA ERP System</title>
+	<title>Stok Akhir Barang — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Laporan Stok Akhir">

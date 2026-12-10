@@ -44,13 +44,14 @@ sw.addEventListener('install', (event) => {
 	);
 });
 
+// Every cache on this origin but the current one goes: older releases, and what an app that
+// was served from the same address before left behind (this repo started from Svelte-PNU,
+// whose cached offline page still said "PNU ERP"). Nothing else in the app uses Cache Storage.
 sw.addEventListener('activate', (event) => {
 	event.waitUntil(
 		caches
 			.keys()
-			.then((keys) =>
-				Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key)))
-			)
+			.then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key))))
 			.then(() => sw.clients.claim())
 	);
 });

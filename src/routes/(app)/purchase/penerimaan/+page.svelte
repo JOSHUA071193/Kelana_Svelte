@@ -97,7 +97,7 @@
 </script>
 
 <svelte:head>
-	<title>Penerimaan Pembelian Barang — KELANA ERP System</title>
+	<title>Penerimaan Pembelian Barang — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet staticField(label: string, value: string)}

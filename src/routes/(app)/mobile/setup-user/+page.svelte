@@ -98,7 +98,7 @@
 </script>
 
 <svelte:head>
-	<title>Setup User Mobile — KELANA ERP System</title>
+	<title>Setup User Mobile — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Setup User">

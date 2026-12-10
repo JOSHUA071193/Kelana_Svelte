@@ -69,7 +69,7 @@
 </script>
 
 <svelte:head>
-	<title>Closing Purchase Order — KELANA ERP System</title>
+	<title>Closing Purchase Order — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Closing Purchase Order" />

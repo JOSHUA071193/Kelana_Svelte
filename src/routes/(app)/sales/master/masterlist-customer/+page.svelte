@@ -129,7 +129,7 @@
 </script>
 
 <svelte:head>
-	<title>MasterList Customer - Salesman — KELANA ERP System</title>
+	<title>MasterList Customer - Salesman — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="MasterList Customer - Salesman" />

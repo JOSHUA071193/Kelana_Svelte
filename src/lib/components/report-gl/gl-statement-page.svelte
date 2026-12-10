@@ -159,7 +159,7 @@
 </script>
 
 <svelte:head>
-	<title>{def.title} — KELANA ERP System</title>
+	<title>{def.title} — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet segmented(label: string, options: { value: string; label: string }[], value: string, set: (v: string) => void)}

@@ -94,7 +94,7 @@
 </script>
 
 <svelte:head>
-	<title>Generate Uang Muka Pembelian — KELANA ERP System</title>
+	<title>Generate Uang Muka Pembelian — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet staticField(label: string, value: string, right = false)}

@@ -106,7 +106,7 @@
 </script>
 
 <svelte:head>
-	<title>Akuisisi Faktur Pembelian — KELANA ERP System</title>
+	<title>Akuisisi Faktur Pembelian — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet staticField(label: string, value: string, right = false)}

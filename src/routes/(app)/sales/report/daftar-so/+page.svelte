@@ -78,7 +78,7 @@
 </script>
 
 <svelte:head>
-	<title>Daftar Sales Order — KELANA ERP System</title>
+	<title>Daftar Sales Order — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Daftar Sales Order">

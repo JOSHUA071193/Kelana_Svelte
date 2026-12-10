@@ -92,7 +92,7 @@
 </script>
 
 <svelte:head>
-	<title>Closing G/L — KELANA ERP System</title>
+	<title>Closing G/L — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Closing G/L">

@@ -18,7 +18,7 @@
 </script>
 
 <svelte:head>
-	<title>{data.division.name} — KELANA ERP System</title>
+	<title>{data.division.name} — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <Button variant="ghost" size="sm" class="-ml-2 mb-2" onclick={() => goto('/admin/divisi')}>

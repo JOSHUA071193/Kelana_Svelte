@@ -66,7 +66,7 @@
 </script>
 
 <svelte:head>
-	<title>Divisi — KELANA ERP System</title>
+	<title>Divisi — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Divisi" />

@@ -70,7 +70,7 @@
 </script>
 
 <svelte:head>
-	<title>Saldo Awal GL — KELANA ERP System</title>
+	<title>Saldo Awal GL — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Saldo Awal GL">

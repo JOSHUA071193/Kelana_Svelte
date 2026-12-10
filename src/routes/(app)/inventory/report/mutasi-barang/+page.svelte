@@ -77,7 +77,7 @@
 </script>
 
 <svelte:head>
-	<title>Mutasi Barang — KELANA ERP System</title>
+	<title>Mutasi Barang — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Mutasi Stok Barang">

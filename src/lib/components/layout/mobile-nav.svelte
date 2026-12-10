@@ -24,7 +24,7 @@
 		<Sheet.Header class="border-b border-sidebar-border">
 			<Sheet.Title class="flex items-center gap-2">
 				<img src="/images/logo.png" alt="" class="size-8 object-contain" />
-				KELANA ERP System
+				Jaya Kelana ERP System
 			</Sheet.Title>
 		</Sheet.Header>
 		<div class="flex-1 overflow-y-auto px-2 pb-4">

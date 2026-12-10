@@ -118,7 +118,7 @@
 </script>
 
 <svelte:head>
-	<title>Rencana Kunjungan Salesman — KELANA ERP System</title>
+	<title>Rencana Kunjungan Salesman — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Rencana Kunjungan Salesman" />

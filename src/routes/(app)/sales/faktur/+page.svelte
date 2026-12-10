@@ -87,7 +87,7 @@
 </script>
 
 <svelte:head>
-	<title>Faktur Penjualan — KELANA ERP System</title>
+	<title>Faktur Penjualan — Jaya Kelana ERP System</title>
 </svelte:head>
 
 {#snippet detailTable()}

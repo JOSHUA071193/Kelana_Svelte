@@ -145,7 +145,7 @@
 </script>
 
 <svelte:head>
-	<title>Chat — KELANA ERP System</title>
+	<title>Chat — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Chat" />

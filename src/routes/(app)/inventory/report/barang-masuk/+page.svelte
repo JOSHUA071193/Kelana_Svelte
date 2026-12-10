@@ -85,7 +85,7 @@
 </script>
 
 <svelte:head>
-	<title>Laporan Barang Masuk — KELANA ERP System</title>
+	<title>Laporan Barang Masuk — Jaya Kelana ERP System</title>
 </svelte:head>
 
 <PageHeader title="Laporan Barang Masuk - LBM">

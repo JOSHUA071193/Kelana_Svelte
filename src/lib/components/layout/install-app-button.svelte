@@ -24,7 +24,7 @@
 
 	async function install() {
 		if (pwaInstall.canPrompt) {
-			if (await promptInstall()) toast.success('KELANA ERP sedang dipasang sebagai aplikasi.');
+			if (await promptInstall()) toast.success('Jaya Kelana ERP sedang dipasang sebagai aplikasi.');
 		} else if (pwaInstall.showIosSteps) {
 			iosOpen = true;
 		}
@@ -52,7 +52,7 @@
 <Dialog.Root bind:open={iosOpen}>
 	<Dialog.Content class="sm:max-w-sm">
 		<Dialog.Header>
-			<Dialog.Title>Install KELANA ERP</Dialog.Title>
+			<Dialog.Title>Install Jaya Kelana ERP</Dialog.Title>
 			<Dialog.Description>Pasang di layar utama supaya bisa dibuka seperti aplikasi.</Dialog.Description>
 		</Dialog.Header>
 		<ol class="grid gap-3 text-sm">
@@ -72,7 +72,7 @@
 			</li>
 			<li class="flex items-start gap-3">
 				<span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold">3</span>
-				<span>Ketuk <strong>Add</strong>. Ikon KELANA ERP muncul di layar utama.</span>
+				<span>Ketuk <strong>Add</strong>. Ikon Jaya Kelana ERP muncul di layar utama.</span>
 			</li>
 		</ol>
 		<Dialog.Footer>
