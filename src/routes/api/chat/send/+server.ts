@@ -10,6 +10,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!text) throw error(400, 'Pesan tidak boleh kosong.');
 	if (text.length > 1000) throw error(400, 'Pesan maksimal 1000 karakter.');
 
-	await sendMessage(user, text);
-	return json({ success: true });
+	const message = await sendMessage(user, text);
+	return json({ success: true, message });
 };

@@ -9,7 +9,7 @@
 	import { toast } from '$lib/components/ui/sonner';
 	import { formatTime } from '$lib/format';
 	import { cn } from '$lib/utils';
-	import { chat, loadDmThread, markConversationRead } from '$lib/chat-client.svelte';
+	import { addDirectMessage, addRoomMessage, chat, loadDmThread, markConversationRead } from '$lib/chat-client.svelte';
 	import Send from '@lucide/svelte/icons/send';
 	import Users from '@lucide/svelte/icons/users';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
@@ -124,17 +124,23 @@
 		e.preventDefault();
 		const text = draft.trim();
 		if (!text || sending) return;
+		// The conversation the message was typed in, even if another is picked while it sends.
+		const target = active;
+		const isRoom = target === 'room';
 		sending = true;
 		draft = '';
 		try {
-			const endpoint = active === 'room' ? '/api/chat/send' : '/api/chat/dm/send';
-			const body = active === 'room' ? { message: text } : { toUserId: active, message: text };
+			const endpoint = isRoom ? '/api/chat/send' : '/api/chat/dm/send';
+			const body = isRoom ? { message: text } : { toUserId: target, message: text };
 			const res = await fetch(endpoint, {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify(body)
 			});
 			if (!res.ok) throw new Error();
+			const { message } = await res.json();
+			if (isRoom) addRoomMessage(message);
+			else addDirectMessage(message);
 		} catch {
 			toast.error('Gagal mengirim pesan.');
 			draft = text;
