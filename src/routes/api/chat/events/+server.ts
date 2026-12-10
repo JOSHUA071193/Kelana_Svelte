@@ -1,5 +1,5 @@
 import type { RequestHandler } from './$types';
-import { addSubscriber, getOnlineUsers, getRecentMessages, removeSubscriber } from '$lib/server/chat-hub';
+import { addSubscriber, deliverPending, getOnlineUsers, getRecentMessages, removeSubscriber } from '$lib/server/chat-hub';
 
 const encoder = new TextEncoder();
 
@@ -17,6 +17,7 @@ export const GET: RequestHandler = ({ locals }) => {
 			controller.enqueue(sseEvent('history', await getRecentMessages()));
 			controller.enqueue(sseEvent('presence', getOnlineUsers()));
 			addSubscriber(user, controller);
+			void deliverPending(user.id).catch(() => {});
 		},
 		cancel() {
 			removeSubscriber(ctrl);

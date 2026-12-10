@@ -26,7 +26,14 @@ export interface DirectMessage {
 	fromAvatarUrl?: string;
 	message: string;
 	createdAt: string;
+	/** When it reached the recipient's app — WhatsApp's second tick. */
+	deliveredAt?: string;
+	/** When the recipient opened the conversation after it arrived — the blue ticks. */
+	readAt?: string;
 }
+
+/** Status change of DMs a user sent: `delivered` lists message ids, `read` covers every message to `by` up to `at`. */
+export type DmReceipt = { kind: 'delivered'; ids: string[]; at: string } | { kind: 'read'; by: string; at: string };
 
 /** One entry in the chat sidebar's "who can I message" list — every user, not just online ones. */
 export interface ChatContact {

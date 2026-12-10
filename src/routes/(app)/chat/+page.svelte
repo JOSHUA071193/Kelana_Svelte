@@ -13,6 +13,8 @@
 	import Send from '@lucide/svelte/icons/send';
 	import Users from '@lucide/svelte/icons/users';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import Check from '@lucide/svelte/icons/check';
+	import CheckCheck from '@lucide/svelte/icons/check-check';
 	import type { DirectMessage } from '$lib/types';
 
 	let { data } = $props();
@@ -25,7 +27,11 @@
 		senderAvatar?: string;
 		text: string;
 		createdAt: string;
+		/** Your own DMs only: ✓ sent, grey ✓✓ delivered, blue ✓✓ read. */
+		status?: 'sent' | 'delivered' | 'read';
 	}
+
+	const STATUS_LABEL = { sent: 'Terkirim', delivered: 'Diterima', read: 'Dibaca' } as const;
 
 	let onlineIds = $derived(new Set(chat.onlineUsers.map((u) => u.id)));
 
@@ -66,7 +72,9 @@
 					senderColor: m.fromAvatarColor,
 					senderAvatar: m.fromAvatarUrl,
 					text: m.message,
-					createdAt: m.createdAt
+					createdAt: m.createdAt,
+					status:
+						m.fromUserId === chat.currentUserId ? (m.readAt ? 'read' : m.deliveredAt ? 'delivered' : 'sent') : undefined
 				}))
 	);
 
@@ -278,7 +286,14 @@
 					<div class={cn('flex max-w-[75%] flex-col gap-0.5', isMe && 'items-end')}>
 						<div class={cn('flex items-baseline gap-2', isMe && 'flex-row-reverse')}>
 							<span class="text-xs font-medium">{isMe ? 'Anda' : m.senderName}</span>
-							<span class="text-[0.65rem] text-muted-foreground">{formatTime(m.createdAt)}</span>
+							<span class="flex items-center gap-0.5 text-[0.65rem] text-muted-foreground">
+								{formatTime(m.createdAt)}
+								{#if m.status}
+									{@const Icon = m.status === 'sent' ? Check : CheckCheck}
+									<Icon class={cn('size-3.5', m.status === 'read' && 'text-sky-500')} aria-label={STATUS_LABEL[m.status]} />
+									<span class="sr-only">{STATUS_LABEL[m.status]}</span>
+								{/if}
+							</span>
 						</div>
 						<div
 							class={cn(
