@@ -496,7 +496,7 @@
 											<span class="text-xs text-muted-foreground">{formatSize(att.size)}</span>
 										</span>
 									</button>
-									<a href="{fileUrl(att)}?download" class="shrink-0 px-3 py-2 text-muted-foreground hover:text-foreground" title="Unduh {att.name}">
+									<a href="{fileUrl(att)}?download" download={att.name} class="shrink-0 px-3 py-2 text-muted-foreground hover:text-foreground" title="Unduh {att.name}">
 										<Download class="size-4" />
 										<span class="sr-only">Unduh {att.name}</span>
 									</a>
@@ -610,7 +610,7 @@
 			{/if}
 			{#if lightbox.download}
 				<div class="flex justify-end">
-					<Button href={lightbox.download} variant="outline" size="sm">
+					<Button href={lightbox.download} download={lightbox.name} variant="outline" size="sm">
 						<Download class="size-4" />
 						Unduh
 					</Button>
