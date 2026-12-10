@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { env } from '$env/dynamic/private';
@@ -7,9 +8,12 @@ import { readDocFile, removeDocFile } from './doc-files';
 /**
  * Files and photos sent in chat, kept on disk as
  * `<CHAT_FILES_DIR>\<login user id>\<MMM-yyyy>\<original name>` — e.g.
- * `X:\Kelana_Doc\Chat\dio\Des-2026\laporan.pdf`. CHAT_FILES_DIR unset = `<MOBILE_FILES_DIR>\Chat`, the
- * company's Kelana_Doc document folder (X:\Kelana_Doc on the IIS server); with neither set (a
- * developer's PC) = `<DOC_FILES_DIR>\Chat`.
+ * `X:\Kelana_Doc\Chat\dio\Des-2026\laporan.pdf`. The folder, first that applies:
+ * 1. CHAT_FILES_DIR, when set;
+ * 2. `<MOBILE_FILES_DIR>\Chat`, when that is set;
+ * 3. `X:\Kelana_Doc\Chat`, when this machine has X:\Kelana_Doc — the company's document folder on
+ *    the IIS server, so the server needs no setting for it;
+ * 4. `<DOC_FILES_DIR>\Chat` — a developer's PC without X:.
  * A name already taken in that folder gets " (2)", " (3)", … rather than overwriting.
  *
  * App_ChatFile.PathFile holds `chat:<user>/<MMM-yyyy>/<name>`, relative to that folder, so the
@@ -45,11 +49,16 @@ export const CHAT_FILE_EXTENSIONS = Object.keys(TYPES);
 export const isInlineType = (contentType: string) => contentType.startsWith('image/') || contentType === 'application/pdf';
 
 const PREFIX = 'chat:';
+const KELANA_DOC = 'X:\\Kelana_Doc';
+let kelanaDocExists: boolean | undefined;
+
 const root = () => {
 	const chat = env.CHAT_FILES_DIR?.trim();
 	if (chat) return path.resolve(chat);
-	const kelanaDoc = env.MOBILE_FILES_DIR?.trim();
-	if (kelanaDoc) return path.resolve(kelanaDoc, 'Chat');
+	const mobile = env.MOBILE_FILES_DIR?.trim();
+	if (mobile) return path.resolve(mobile, 'Chat');
+	kelanaDocExists ??= process.platform === 'win32' && existsSync(KELANA_DOC);
+	if (kelanaDocExists) return path.join(KELANA_DOC, 'Chat');
 	return path.resolve(env.DOC_FILES_DIR || 'DocFiles', 'Chat');
 };
 
