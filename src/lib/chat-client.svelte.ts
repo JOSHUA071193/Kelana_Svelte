@@ -95,7 +95,7 @@ export function addDirectMessage(msg: DirectMessage): boolean {
 	return true;
 }
 
-type ChatEvent = 'open' | 'history' | 'message' | 'presence' | 'force-logout' | 'dm';
+type ChatEvent = 'open' | 'ping' | 'history' | 'message' | 'presence' | 'force-logout' | 'dm';
 const STREAM_EVENTS: ChatEvent[] = ['history', 'message', 'presence', 'force-logout', 'dm'];
 
 export function initChatClient(opts: {
@@ -118,8 +118,13 @@ export function initChatClient(opts: {
 	// nothing to catch up on. Every later "open" follows a gap (a dropped stream, or the tab that
 	// held it closing): DMs sent meanwhile never arrived, so the open thread is fetched again.
 	let caughtUp = true;
+	/** When this tab last got any chat event, its own or relayed from the tab holding the stream. */
+	let lastHeard = Date.now();
 	function handle(type: ChatEvent, data: unknown) {
+		lastHeard = Date.now();
 		switch (type) {
+			case 'ping':
+				return;
 			case 'open': {
 				if (caughtUp) {
 					caughtUp = false;
@@ -173,22 +178,99 @@ export function initChatClient(opts: {
 		}
 	}
 
-	/** Opens the server's event stream in this tab; `relay` passes each event on to the other tabs. */
-	function connect(relay?: BroadcastChannel) {
-		const source = new EventSource('/api/chat/events');
-		source.addEventListener('open', () => {
-			handle('open', null);
-			relay?.postMessage({ type: 'open', data: null });
-		});
-		for (const type of STREAM_EVENTS) {
-			source.addEventListener(type, (e) => {
-				const data = JSON.parse((e as MessageEvent).data);
-				// Others first: a force-logout navigates this tab away.
-				relay?.postMessage({ type, data });
-				handle(type, data);
-			});
+	/**
+	 * One round of `/api/chat/poll`, for when no stream delivers; what is new goes to `emit`.
+	 */
+	let polling = false;
+	async function poll(emit: (type: ChatEvent, data: unknown) => void) {
+		if (polling) return;
+		polling = true;
+		try {
+			const res = await fetch('/api/chat/poll', { cache: 'no-store' });
+			// The session ended elsewhere: hooks.server.ts redirected the request to /login.
+			if (res.redirected && new URL(res.url).pathname === '/login') {
+				window.location.href = res.url;
+				return;
+			}
+			if (!res.ok) return;
+			const body: { messages: ChatMessage[]; presence: OnlineUser[]; unread: { room: number; dm: Record<string, number> } } =
+				await res.json();
+			emit('presence', body.presence);
+			for (const msg of body.messages) {
+				if (!chat.roomMessages.some((m) => m.id === msg.id)) emit('message', msg);
+			}
+			// A DM shows up as a higher unread count than this tab knows of (or any unread in the
+			// thread on screen, which is otherwise marked read at once): fetch the thread and pass
+			// on the newest that many from that person.
+			for (const [userId, count] of Object.entries(body.unread.dm)) {
+				const fresh = count - (chat.openConversation === userId ? 0 : (chat.unreadDm[userId] ?? 0));
+				if (fresh <= 0) continue;
+				const thread = await fetch(`/api/chat/dm/${encodeURIComponent(userId)}`, { cache: 'no-store' });
+				if (!thread.ok) continue;
+				const { messages }: { messages: DirectMessage[] } = await thread.json();
+				for (const msg of messages.filter((m) => m.fromUserId === userId).slice(-fresh)) emit('dm', msg);
+			}
+		} catch {
+			// Offline for a moment — the next round tries again.
+		} finally {
+			polling = false;
 		}
-		return source;
+	}
+
+	/**
+	 * Keeps this tab fed with chat events: the server's event stream while it delivers, and
+	 * `/api/chat/poll` every few seconds while it doesn't. A proxy in front of the app (IIS
+	 * compression, say) can hold a stream's response back until it ends — the connection opens
+	 * but no event ever arrives, and the badge and the open thread stayed as they were until a
+	 * refresh. The server sends a ping every 20 s, so a stream that has said nothing for 8 s after
+	 * connecting, or for 50 s since its last event, is given up for polling; the stream is tried
+	 * again every 5 minutes. `relay` passes each event on to the other tabs.
+	 */
+	function connect(relay?: BroadcastChannel) {
+		const emit = (type: ChatEvent, data: unknown) => {
+			// Others first: a force-logout navigates this tab away.
+			relay?.postMessage({ type, data });
+			handle(type, data);
+		};
+
+		let source: EventSource | null = null;
+		let openedAt = 0;
+		let lastEvent = 0;
+		let closedAt = 0;
+
+		function open() {
+			const es = new EventSource('/api/chat/events');
+			source = es;
+			openedAt = Date.now();
+			lastEvent = 0;
+			es.addEventListener('open', () => emit('open', null));
+			es.addEventListener('ping', () => {
+				lastEvent = Date.now();
+				emit('ping', 0);
+			});
+			for (const type of STREAM_EVENTS) {
+				es.addEventListener(type, (e) => {
+					lastEvent = Date.now();
+					emit(type, JSON.parse((e as MessageEvent).data));
+				});
+			}
+		}
+
+		open();
+		setInterval(() => {
+			const now = Date.now();
+			if (source) {
+				const silent = lastEvent ? now - lastEvent > 50_000 : now - openedAt > 8_000;
+				if (!silent) return;
+				source.close();
+				source = null;
+				closedAt = now;
+			} else if (now - closedAt > 300_000) {
+				open();
+				return;
+			}
+			void poll(emit);
+		}, 4_000);
 	}
 
 	// One stream for all the app's tabs, not one each. Over HTTP/1.1 (the dev server, a site
@@ -214,6 +296,15 @@ export function initChatClient(opts: {
 		if (lock) return lead();
 		// Another tab has the stream already open, so the next "open" relayed from it means a gap.
 		caughtUp = false;
-		return navigator.locks.request(name, lead);
+		// That tab relays a ping every 20 s, or a poll result every few seconds. Chrome slows the
+		// timers of a tab left in the background, though, so while this one is on screen and has
+		// heard nothing for a while, it asks the server itself.
+		const followerPoll = setInterval(() => {
+			if (document.visibilityState === 'visible' && Date.now() - lastHeard > 25_000) void poll(handle);
+		}, 4_000);
+		return navigator.locks.request(name, () => {
+			clearInterval(followerPoll);
+			return lead();
+		});
 	});
 }
