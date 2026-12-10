@@ -1,6 +1,7 @@
 import { queryWith } from '$lib/server/db';
 import { wibToIso } from '$lib/server/wib-time';
-import type { ChatMessage, DirectMessage } from '$lib/types';
+import type { ChatAttachment, ChatMessage, DirectMessage } from '$lib/types';
+import type { SavedChatFile } from '$lib/server/chat-files';
 
 /**
  * Chat storage — room messages, DMs, and per-conversation read state, backed by SQL Server
@@ -19,7 +20,64 @@ const MAX_DM_HISTORY = 500;
 
 type SenderInfo = { id: string; name: string; avatarColor: string; avatarUrl?: string };
 
-interface MessageRow {
+/** The attachment columns every message query joins in from App_ChatFile `f`. */
+const FILE_COLUMNS = 'f.FileID, f.FileName, f.ContentType, f.Size';
+
+interface FileColumns {
+	FileID: number | null;
+	FileName: string | null;
+	ContentType: string | null;
+	Size: number | null;
+}
+
+function rowToAttachment(row: FileColumns): ChatAttachment | undefined {
+	if (row.FileID == null) return undefined;
+	return { id: String(row.FileID), name: row.FileName ?? 'file', contentType: row.ContentType ?? 'application/octet-stream', size: row.Size ?? 0 };
+}
+
+/** Records a file already written to disk; `toUserId` null for one sent in the room. */
+export async function insertChatFile(uploaderId: string, toUserId: string | null, file: SavedChatFile): Promise<ChatAttachment> {
+	const rows = await queryWith<{ FileID: number }>(
+		`INSERT INTO dbo.App_ChatFile (UploaderID, ToUserID, FileName, ContentType, Size, PathFile)
+		 OUTPUT INSERTED.FileID
+		 VALUES (@uploaderId, @toUserId, @fileName, @contentType, @size, @pathFile)`,
+		{
+			uploaderId: Number(uploaderId),
+			toUserId: toUserId ? Number(toUserId) : null,
+			fileName: file.fileName,
+			contentType: file.contentType,
+			size: file.size,
+			pathFile: file.pathFile
+		}
+	);
+	return { id: String(rows[0].FileID), name: file.fileName, contentType: file.contentType, size: file.size };
+}
+
+export interface ChatFileRecord {
+	uploaderId: string;
+	toUserId: string | null;
+	fileName: string;
+	contentType: string;
+	pathFile: string;
+}
+
+export async function getChatFile(fileId: number): Promise<ChatFileRecord | null> {
+	const rows = await queryWith<{ UploaderID: number; ToUserID: number | null; FileName: string; ContentType: string; PathFile: string }>(
+		`SELECT UploaderID, ToUserID, FileName, ContentType, PathFile FROM dbo.App_ChatFile WHERE FileID = @fileId`,
+		{ fileId }
+	);
+	const row = rows[0];
+	if (!row) return null;
+	return {
+		uploaderId: String(row.UploaderID),
+		toUserId: row.ToUserID == null ? null : String(row.ToUserID),
+		fileName: row.FileName,
+		contentType: row.ContentType,
+		pathFile: row.PathFile
+	};
+}
+
+interface MessageRow extends FileColumns {
 	MessageID: number;
 	UserID: number;
 	UserName: string;
@@ -37,26 +95,30 @@ function rowToChatMessage(row: MessageRow): ChatMessage {
 		avatarColor: row.AvatarColor ?? '#6366f1',
 		avatarUrl: row.AvatarUrl ?? undefined,
 		message: row.Message,
-		createdAt: wibToIso(row.Created)
+		createdAt: wibToIso(row.Created),
+		attachment: rowToAttachment(row)
 	};
 }
 
 export async function getRecentMessages(): Promise<ChatMessage[]> {
 	const rows = await queryWith<MessageRow>(
-		`SELECT TOP (@limit) MessageID, UserID, UserName, AvatarColor, AvatarUrl, Message, Created
-		 FROM dbo.App_ChatMessage ORDER BY MessageID DESC`,
+		`SELECT TOP (@limit) m.MessageID, m.UserID, m.UserName, m.AvatarColor, m.AvatarUrl, m.Message, m.Created, ${FILE_COLUMNS}
+		 FROM dbo.App_ChatMessage m
+		 LEFT JOIN dbo.App_ChatFile f ON f.FileID = m.FileID
+		 ORDER BY m.MessageID DESC`,
 		{ limit: MAX_HISTORY }
 	);
 	// Fetched newest-first to let TOP do the limiting; the UI wants oldest-first.
 	return rows.reverse().map(rowToChatMessage);
 }
 
-export async function insertMessage(user: SenderInfo, text: string): Promise<ChatMessage> {
+export async function insertMessage(user: SenderInfo, text: string, attachment?: ChatAttachment): Promise<ChatMessage> {
 	const rows = await queryWith<{ MessageID: number; Created: Date }>(
-		`INSERT INTO dbo.App_ChatMessage (UserID, UserName, AvatarColor, AvatarUrl, Message)
+		`INSERT INTO dbo.App_ChatMessage (UserID, UserName, AvatarColor, AvatarUrl, Message, FileID)
 		 OUTPUT INSERTED.MessageID, INSERTED.Created
-		 VALUES (@userId, @userName, @avatarColor, @avatarUrl, @message)`,
+		 VALUES (@userId, @userName, @avatarColor, @avatarUrl, @message, @fileId)`,
 		{
+			fileId: attachment ? Number(attachment.id) : null,
 			userId: Number(user.id),
 			userName: user.name,
 			avatarColor: user.avatarColor,
@@ -72,11 +134,12 @@ export async function insertMessage(user: SenderInfo, text: string): Promise<Cha
 		avatarColor: user.avatarColor,
 		avatarUrl: user.avatarUrl,
 		message: text,
-		createdAt: wibToIso(row.Created)
+		createdAt: wibToIso(row.Created),
+		attachment
 	};
 }
 
-interface DirectMessageRow {
+interface DirectMessageRow extends FileColumns {
 	DMID: number;
 	FromUserID: number;
 	ToUserID: number;
@@ -99,6 +162,7 @@ function rowToDirectMessage(row: DirectMessageRow): DirectMessage {
 		fromAvatarUrl: row.FromAvatarUrl ?? undefined,
 		message: row.Message,
 		createdAt: wibToIso(row.Created),
+		attachment: rowToAttachment(row),
 		deliveredAt: row.DeliveredAt ? wibToIso(row.DeliveredAt) : undefined,
 		readAt: row.ReadAt ? wibToIso(row.ReadAt) : undefined
 	};
@@ -108,8 +172,9 @@ export async function getDirectMessages(userIdA: string, userIdB: string): Promi
 	const rows = await queryWith<DirectMessageRow>(
 		`SELECT TOP (@limit) dm.DMID, dm.FromUserID, dm.ToUserID, dm.FromName, dm.FromAvatarColor,
 		        dm.FromAvatarUrl, dm.Message, dm.Created, dm.DeliveredAt,
-		        CASE WHEN r.LastReadAt >= dm.Created THEN r.LastReadAt END AS ReadAt
+		        CASE WHEN r.LastReadAt >= dm.Created THEN r.LastReadAt END AS ReadAt, ${FILE_COLUMNS}
 		 FROM dbo.App_ChatDirectMessage dm
+		 LEFT JOIN dbo.App_ChatFile f ON f.FileID = dm.FileID
 		 LEFT JOIN dbo.App_ChatRead r
 		   ON r.UserID = dm.ToUserID AND r.ConversationKey = CONVERT(varchar(20), dm.FromUserID)
 		 WHERE (dm.FromUserID = @a AND dm.ToUserID = @b) OR (dm.FromUserID = @b AND dm.ToUserID = @a)
@@ -122,14 +187,16 @@ export async function getDirectMessages(userIdA: string, userIdB: string): Promi
 export async function insertDirectMessage(
 	from: SenderInfo,
 	toUserId: string,
-	text: string
+	text: string,
+	attachment?: ChatAttachment
 ): Promise<DirectMessage> {
 	const rows = await queryWith<{ DMID: number; Created: Date }>(
 		`INSERT INTO dbo.App_ChatDirectMessage
-		     (FromUserID, ToUserID, FromName, FromAvatarColor, FromAvatarUrl, Message)
+		     (FromUserID, ToUserID, FromName, FromAvatarColor, FromAvatarUrl, Message, FileID)
 		 OUTPUT INSERTED.DMID, INSERTED.Created
-		 VALUES (@fromId, @toId, @fromName, @avatarColor, @avatarUrl, @message)`,
+		 VALUES (@fromId, @toId, @fromName, @avatarColor, @avatarUrl, @message, @fileId)`,
 		{
+			fileId: attachment ? Number(attachment.id) : null,
 			fromId: Number(from.id),
 			toId: Number(toUserId),
 			fromName: from.name,
@@ -147,7 +214,8 @@ export async function insertDirectMessage(
 		fromAvatarColor: from.avatarColor,
 		fromAvatarUrl: from.avatarUrl,
 		message: text,
-		createdAt: wibToIso(row.Created)
+		createdAt: wibToIso(row.Created),
+		attachment
 	};
 }
 

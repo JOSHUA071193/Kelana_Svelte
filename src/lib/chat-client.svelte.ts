@@ -1,5 +1,12 @@
 import { toast } from 'svelte-sonner';
-import type { ChatMessage, DirectMessage, DmReceipt, OnlineUser } from './types';
+import type { ChatAttachment, ChatMessage, DirectMessage, DmReceipt, OnlineUser } from './types';
+
+/** A message as one line of text — its caption, or what it carries when it is only a file or photo. */
+export function messagePreview(text: string, attachment?: ChatAttachment): string {
+	if (text) return text;
+	if (!attachment) return '';
+	return attachment.contentType.startsWith('image/') ? '📷 Foto' : `📎 ${attachment.name}`;
+}
 
 /**
  * App-wide chat connection: one SSE stream kept open for the whole
@@ -199,7 +206,7 @@ export function initChatClient(opts: {
 					markConversationRead('room');
 				} else {
 					chat.unreadRoom += 1;
-					notifyNewMessage(msg.userName, msg.message, 'room');
+					notifyNewMessage(msg.userName, messagePreview(msg.message, msg.attachment), 'room');
 				}
 				return;
 			}
@@ -211,7 +218,7 @@ export function initChatClient(opts: {
 					markConversationRead(otherUserId);
 				} else {
 					chat.unreadDm = { ...chat.unreadDm, [otherUserId]: (chat.unreadDm[otherUserId] ?? 0) + 1 };
-					notifyNewMessage(msg.fromName, msg.message, otherUserId);
+					notifyNewMessage(msg.fromName, messagePreview(msg.message, msg.attachment), otherUserId);
 				}
 				return;
 			}

@@ -281,6 +281,37 @@ BEGIN
 END;
 GO
 
+-- A file or photo sent in chat (attach button, paste, drag and drop). The bytes live on disk under
+-- DOC_FILES_DIR (PathFile = /DocFiles/Chat/yyyy/MM/<guid>.<ext>, never the user's own name);
+-- a message points at it through FileID. ToUserID NULL = sent in the room, readable by everyone;
+-- otherwise only the uploader and ToUserID may download it.
+IF OBJECT_ID('dbo.App_ChatFile', 'U') IS NULL
+BEGIN
+	CREATE TABLE dbo.App_ChatFile (
+		FileID       int IDENTITY(1, 1) NOT NULL CONSTRAINT PK_App_ChatFile PRIMARY KEY,
+		UploaderID   int NOT NULL,
+		ToUserID     int NULL,
+		FileName     nvarchar(255) NOT NULL,
+		ContentType  varchar(150) NOT NULL,
+		Size         int NOT NULL,
+		PathFile     nvarchar(300) NOT NULL,
+		Created      datetime NOT NULL CONSTRAINT DF_App_ChatFile_Created DEFAULT (GETDATE())
+	);
+END;
+GO
+
+IF OBJECT_ID('dbo.App_ChatMessage', 'U') IS NOT NULL AND COL_LENGTH('dbo.App_ChatMessage', 'FileID') IS NULL
+BEGIN
+	ALTER TABLE dbo.App_ChatMessage ADD FileID int NULL;
+END;
+GO
+
+IF OBJECT_ID('dbo.App_ChatDirectMessage', 'U') IS NOT NULL AND COL_LENGTH('dbo.App_ChatDirectMessage', 'FileID') IS NULL
+BEGIN
+	ALTER TABLE dbo.App_ChatDirectMessage ADD FileID int NULL;
+END;
+GO
+
 -- Last-read marker per user per conversation ('room', or the other user's id as text) —
 -- replaces the in-memory `lastRead` Map. Upserted via MERGE against this composite key.
 IF OBJECT_ID('dbo.App_ChatRead', 'U') IS NULL
