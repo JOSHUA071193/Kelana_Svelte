@@ -31,17 +31,31 @@ interface Subscriber {
  * registered in the old one — the two halves then see each other as offline and never get each
  * other's messages until a reload. One list per process, whichever copy of the module asks.
  */
-const hub = ((globalThis as { __kelanaChatHub?: { subscribers: Subscriber[]; heartbeat?: ReturnType<typeof setInterval> } })
-	.__kelanaChatHub ??= { subscribers: [] });
+const hub = ((
+	globalThis as {
+		__kelanaChatHub?: {
+			subscribers: Subscriber[];
+			pollers?: Map<string, { user: PresenceUser; at: number }>;
+			heartbeat?: ReturnType<typeof setInterval>;
+		};
+	}
+).__kelanaChatHub ??= { subscribers: [] });
 const subscribers = hub.subscribers;
+/**
+ * Tabs whose stream never delivers (a proxy that buffers it) ask `/api/chat/poll` every few
+ * seconds instead; they count as online while they keep asking.
+ */
+const pollers = (hub.pollers ??= new Map());
+const POLLER_TTL = 20_000;
 const encoder = new TextEncoder();
 
 /**
- * A comment line every 25 s on every stream. An idle SSE connection is what proxies (IIS, a
+ * A ping every 20 s on every stream. An idle SSE connection is what proxies (IIS, a
  * corporate gateway) buffer or silently drop; the ping keeps bytes flowing, and a stream whose
  * client is gone throws here and is dropped, so presence doesn't keep showing a closed tab.
  */
-const PING = encoder.encode(': ping\n\n');
+// A named event rather than an SSE comment, so the browser can tell a live stream from a stuck one.
+const PING = encoder.encode('event: ping\ndata: 0\n\n');
 if (!hub.heartbeat) {
 	hub.heartbeat = setInterval(() => {
 		let dropped = false;
@@ -54,7 +68,7 @@ if (!hub.heartbeat) {
 			}
 		}
 		if (dropped) broadcast('presence', getOnlineUsers());
-	}, 25_000);
+	}, 20_000);
 	// Never the reason the process stays alive.
 	hub.heartbeat.unref?.();
 }
@@ -69,7 +83,9 @@ export async function getRecentMessages(): Promise<ChatMessage[]> {
 
 export function getOnlineUsers(): OnlineUser[] {
 	const seen = new Map<string, OnlineUser>();
-	for (const sub of subscribers) {
+	const now = Date.now();
+	for (const [id, p] of pollers) if (now - p.at > POLLER_TTL) pollers.delete(id);
+	for (const sub of [...subscribers, ...pollers.values()]) {
 		if (seen.has(sub.user.id)) continue;
 		seen.set(sub.user.id, {
 			id: sub.user.id,
@@ -104,6 +120,11 @@ function broadcastToUsers(userIds: string[], event: string, data: unknown) {
 			// Controller already closed; its own `cancel()` will remove it from `subscribers`.
 		}
 	}
+}
+
+/** A polling tab checked in: keep its user online for the next `POLLER_TTL`. */
+export function touchPoller(user: PresenceUser) {
+	pollers.set(user.id, { user, at: Date.now() });
 }
 
 export function addSubscriber(
