@@ -36,16 +36,16 @@ export async function readSendBody(request: Request): Promise<{ text: string; to
  * after the write fails, the file is removed again so no orphan is left on disk.
  */
 export async function sendWithFile<T>(
-	uploaderId: string,
+	uploader: { id: string; username: string },
 	toUserId: string | null,
 	file: File | null,
 	send: (attachment?: ChatAttachment) => Promise<T>
 ): Promise<T> {
 	if (!file) return send();
-	const saved = await saveChatFile(file);
+	const saved = await saveChatFile(file, uploader.username);
 	if (typeof saved === 'string') throw error(400, saved);
 	try {
-		return await send(await insertChatFile(uploaderId, toUserId, saved));
+		return await send(await insertChatFile(uploader.id, toUserId, saved));
 	} catch (e) {
 		await removeChatFile(saved.pathFile);
 		throw e;

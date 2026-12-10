@@ -11,6 +11,6 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!toUserId || toUserId === user.id) throw error(400, 'Penerima pesan tidak valid.');
 	if (!(await getUserById(toUserId))) throw error(404, 'User tidak ditemukan.');
 
-	const message = await sendWithFile(user.id, toUserId, file, (attachment) => sendDirectMessage(user, toUserId, text, attachment));
+	const message = await sendWithFile(user, toUserId, file, (attachment) => sendDirectMessage(user, toUserId, text, attachment));
 	return json({ success: true, message });
 };

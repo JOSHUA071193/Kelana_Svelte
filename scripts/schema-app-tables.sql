@@ -281,9 +281,10 @@ BEGIN
 END;
 GO
 
--- A file or photo sent in chat (attach button, paste, drag and drop). The bytes live on disk under
--- DOC_FILES_DIR (PathFile = /DocFiles/Chat/yyyy/MM/<guid>.<ext>, never the user's own name);
--- a message points at it through FileID. ToUserID NULL = sent in the room, readable by everyone;
+-- A file or photo sent in chat (attach button, paste, drag and drop). The bytes live on disk as
+-- <CHAT_FILES_DIR>\<login user id>\<MMM-yyyy>\<file name> (PathFile = chat:<user>/<MMM-yyyy>/<name>;
+-- the first files, /DocFiles/Chat/yyyy/MM/<guid>.<ext>, under DOC_FILES_DIR); a message points at
+-- it through FileID. ToUserID NULL = sent in the room, readable by everyone;
 -- otherwise only the uploader and ToUserID may download it.
 IF OBJECT_ID('dbo.App_ChatFile', 'U') IS NULL
 BEGIN
