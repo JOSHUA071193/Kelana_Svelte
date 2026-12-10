@@ -1,3 +1,11 @@
+/** A file or photo sent with a chat message, downloaded from `/api/chat/file/<id>`. */
+export interface ChatAttachment {
+	id: string;
+	name: string;
+	contentType: string;
+	size: number;
+}
+
 export interface ChatMessage {
 	id: string;
 	userId: string;
@@ -6,6 +14,7 @@ export interface ChatMessage {
 	avatarUrl?: string;
 	message: string;
 	createdAt: string;
+	attachment?: ChatAttachment;
 }
 
 export interface OnlineUser {
@@ -26,6 +35,7 @@ export interface DirectMessage {
 	fromAvatarUrl?: string;
 	message: string;
 	createdAt: string;
+	attachment?: ChatAttachment;
 	/** When it reached the recipient's app — WhatsApp's second tick. */
 	deliveredAt?: string;
 	/** When the recipient opened the conversation after it arrived — the blue ticks. */

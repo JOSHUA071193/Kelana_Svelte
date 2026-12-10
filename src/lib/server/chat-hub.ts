@@ -1,4 +1,4 @@
-import type { ChatContact, ChatMessage, DirectMessage, DmReceipt, OnlineUser } from '$lib/types';
+import type { ChatAttachment, ChatContact, ChatMessage, DirectMessage, DmReceipt, OnlineUser } from '$lib/types';
 import { listUsers } from './repositories/users';
 import { listDivisions } from './repositories/divisions';
 import {
@@ -144,9 +144,10 @@ export function removeSubscriber(controller: ReadableStreamDefaultController<Uin
 
 export async function sendMessage(
 	user: { id: string; name: string; avatarColor: string; avatarUrl?: string },
-	text: string
+	text: string,
+	attachment?: ChatAttachment
 ): Promise<ChatMessage> {
-	const message = await insertMessage(user, text);
+	const message = await insertMessage(user, text, attachment);
 	broadcast('message', message);
 	return message;
 }
@@ -175,9 +176,10 @@ export async function getDirectMessages(userIdA: string, userIdB: string): Promi
 export async function sendDirectMessage(
 	from: { id: string; name: string; avatarColor: string; avatarUrl?: string },
 	toUserId: string,
-	text: string
+	text: string,
+	attachment?: ChatAttachment
 ): Promise<DirectMessage> {
-	const message = await insertDirectMessage(from, toUserId, text);
+	const message = await insertDirectMessage(from, toUserId, text, attachment);
 	// Recipient has the app open: it reaches them with this broadcast, so it is delivered now.
 	if (isOnline(toUserId)) {
 		const [delivered] = await markDelivered(toUserId, message.id);

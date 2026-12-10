@@ -51,7 +51,8 @@ const TABLES = [
 	'App_LoginHistory',
 	'App_ChatMessage',
 	'App_ChatDirectMessage',
-	'App_ChatRead'
+	'App_ChatRead',
+	'App_ChatFile'
 ];
 
 async function present() {
