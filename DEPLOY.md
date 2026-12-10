@@ -154,10 +154,10 @@ Notes on that file:
   sometimes `E:\Kelana_Doc\...`); the app keeps the part after `Kelana_Doc\` and reads it from
   this folder. A mapped drive letter is not visible to the IIS app pool, so use a local path or a
   UNC share (`\\SERVER\Kelana_Doc`) the app pool identity can read. Read only — nothing is written there.
-- Files and photos sent in chat are written to `<MOBILE_FILES_DIR>\Chat\<login user id>\<MMM-yyyy>\<file name>`
-  (e.g. `X:\Kelana_Doc\Chat\dio\Des-2026\laporan.pdf`), so the app pool identity needs **write** access
-  to `Kelana_Doc\Chat` — the rest of Kelana_Doc is only read. `CHAT_FILES_DIR` overrides the folder;
-  with neither set, `<DOC_FILES_DIR>\Chat`.
+- Files and photos sent in chat are written to `X:\Kelana_Doc\Chat\<login user id>\<MMM-yyyy>\<file name>`
+  (e.g. `X:\Kelana_Doc\Chat\dio\Des-2026\laporan.pdf`) with no setting needed, so the app pool identity
+  needs **write** access to `X:\Kelana_Doc\Chat` — the rest of Kelana_Doc is only read. `CHAT_FILES_DIR`
+  (or `MOBILE_FILES_DIR` + `\Chat`) overrides the folder; without X:\Kelana_Doc, `<DOC_FILES_DIR>\Chat`.
 - Create a `logs\` folder next to `web.config` (empty is fine) — that's where
   `stdoutLogFile` writes to, useful for troubleshooting startup failures. IIS creates the
   actual log files, just make sure the folder exists.
